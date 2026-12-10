@@ -276,13 +276,103 @@ input {
 
 /* ---------- Tela B · Escolha o modelo ---------- */
 
+/* Carro | Duas rodas: a aba ativa é Linho cheio (o Brasa sólido fica só no botão). */
+.categorias {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  min-width: 0;
+  margin: 0 0 var(--s-3);
+  padding: 4px;
+  border: 1.5px solid var(--borda-escura);
+  border-radius: 26px;
+}
+
+.categoria {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 22px;
+  color: var(--texto-2-escuro);
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    background-color var(--rapido) var(--entrada),
+    color var(--rapido) var(--entrada);
+}
+
+.categoria input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.categoria:has(input:checked) {
+  background: var(--linho);
+  color: var(--noite);
+}
+
+.categoria:has(input:focus-visible) {
+  outline: 2px solid var(--linho);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--brasa);
+}
+
+.categorias:disabled .categoria {
+  cursor: progress;
+}
+
+.busca {
+  margin-bottom: var(--s-4);
+}
+
+.busca input::placeholder {
+  color: var(--texto-2-escuro);
+  opacity: 1;
+}
+
+.vazio {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  margin-bottom: var(--s-4);
+  padding: var(--s-4) var(--s-3);
+  border: 1.5px dashed var(--borda-escura);
+  border-radius: 16px;
+  color: var(--texto-2-escuro);
+  text-wrap: pretty;
+}
+
 .modelos {
   display: grid;
-  gap: 10px;
+  gap: var(--s-4);
   min-width: 0;
   margin: 0 0 var(--s-4);
   padding: 0;
   border: 0;
+}
+
+.marca-grupo {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.marca-nome {
+  margin-bottom: 2px;
+  padding: 0;
+  font-family: var(--fonte-titulo);
+  font-weight: 800;
+  font-size: 1.125rem;
+  letter-spacing: -0.01em;
+  color: var(--texto-2-escuro);
 }
 
 .modelo {
@@ -347,10 +437,28 @@ input {
   font-variant-numeric: tabular-nums;
 }
 
-.resumo {
-  margin-bottom: var(--s-4);
-  padding-top: var(--s-4);
+/* Preso ao pé da tela: o veículo escolhido e o botão seguem à vista com a lista longa.
+   Sangra até a borda da coluna e cobre a lista que rola por baixo. */
+.painel-salvar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 0 calc(var(--s-4) * -1) calc(var(--s-5) * -1);
+  padding: var(--s-3) var(--s-4) var(--s-4);
   border-top: 2px solid var(--borda-escura);
+  border-radius: 0 0 31px 31px;
+  background: var(--noite);
+}
+
+@media (max-width: 460px) {
+  .painel-salvar {
+    border-radius: 0;
+    padding-bottom: max(var(--s-4), env(safe-area-inset-bottom));
+  }
+}
+
+.resumo {
+  margin-bottom: var(--s-3);
 }
 
 .resumo-titulo,
@@ -363,11 +471,11 @@ input {
 }
 
 .resumo-nome {
-  margin-bottom: var(--s-3);
+  margin-bottom: 10px;
   font-family: var(--fonte-titulo);
   font-weight: 800;
-  font-size: 1.625rem;
-  line-height: 1.05;
+  font-size: 1.375rem;
+  line-height: 1.1;
   letter-spacing: -0.02em;
 }
 
@@ -375,21 +483,24 @@ input {
   color: var(--texto-2-escuro);
 }
 
+/* Conectores à esquerda, potência à direita, numa linha só.
+   Os rótulos (dt) ficam para o leitor de tela: os chips e o "kW" já se explicam. */
 .dados {
-  display: grid;
-  grid-template-columns: auto 1fr;
+  display: flex;
   align-items: center;
-  gap: 10px var(--s-3);
+  justify-content: space-between;
+  gap: var(--s-2);
   margin: 0;
-}
-
-.dados dt {
-  color: var(--texto-2-escuro);
 }
 
 .dados dd {
   margin: 0;
-  font-weight: 700;
+}
+
+.dados-potencia dd {
+  font-size: 1.25rem;
+  font-weight: 800;
+  white-space: nowrap;
 }
 
 .chips {

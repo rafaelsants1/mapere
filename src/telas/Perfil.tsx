@@ -25,7 +25,7 @@ interface Leituras {
 
 const COLUNAS_USUARIO = 'id, nome, email, mostrar_nome_checkin, avisar_livre, avisar_ocupado, avisar_defeito, criado_em';
 const COLUNAS_VEICULO =
-  'id, usuario_id, modelo_id, potencia_max_kw, criado_em, modelo_veiculo(id, marca, modelo, ano, potencia_max_kw)';
+  'id, usuario_id, modelo_id, potencia_max_kw, criado_em, modelo_veiculo(id, marca, modelo, ano, potencia_max_kw, categoria)';
 
 const formatoMes = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' });
 const formatoHora = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });

@@ -3,6 +3,9 @@
 
 export type TipoPlugue = 'tipo_1' | 'tipo_2' | 'ccs1' | 'ccs2' | 'chademo' | 'gbt';
 
+// Enum categoria_veiculo (migração 05). Duas rodas = moto e scooter que recarregam em posto.
+export type CategoriaVeiculo = 'carro' | 'duas_rodas';
+
 // Só leitura: a linha nasce pelo trigger quando a pessoa se cadastra no Auth.
 export interface Usuario {
   id: string; // = auth.users.id
@@ -21,7 +24,8 @@ export interface ModeloVeiculo {
   marca: string;
   modelo: string;
   ano: number | null;
-  potencia_max_kw: number;
+  potencia_max_kw: number; // pico de recarga DC (só AC: pico AC)
+  categoria: CategoriaVeiculo;
 }
 
 // Só leitura: plugues de cada modelo do catálogo.
