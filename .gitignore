@@ -27,3 +27,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Projeto ligado na Vercel (vercel link)
+.vercel

@@ -14,6 +14,18 @@ npm run dev
 
 Abra o endereço que o Vite mostrar (normalmente http://localhost:5173).
 
+## Em produção
+
+A demo está no ar em **https://mapere-demo.vercel.app**, no projeto `mapere-demo` da Vercel. As duas variáveis do `.env.example` estão cadastradas lá, no ambiente Production, e o build roda na própria Vercel.
+
+Para publicar uma versão nova, rode na pasta do projeto:
+
+```bash
+vercel deploy --prod
+```
+
+Para apresentar sem criar conta ao vivo, use a conta fixa `demo@mapere.dev`. A senha não fica no repositório: peça a quem cuida da demo.
+
 ## Pré-requisito: "Confirm email" desligado
 
 No painel do Supabase, abra **Authentication > Sign In / Providers > Email** e desligue **Confirm email**.
@@ -45,7 +57,7 @@ A aba **Duas rodas** está vazia de propósito. Só entram ali motos e scooters 
 
 ## Depois da apresentação
 
-Apague as contas de teste (`teste+1` a `teste+4@mapere.dev`) em **Authentication > Users**. A exclusão vai em cascata para `usuario`, `veiculo` e `veiculo_plugue`.
+Apague as contas de teste (`teste+1` a `teste+4@mapere.dev`) em **Authentication > Users**. A exclusão vai em cascata para `usuario`, `veiculo` e `veiculo_plugue`. A conta `demo@mapere.dev` fica: ela é a conta fixa da demo.
 
 ## Estrutura
 
