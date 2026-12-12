@@ -1,6 +1,7 @@
 // Rota até o posto dentro do app: o mapa traça o caminho de carro (OSRM) e a lista mostra cada manobra.
 // A navegação com voz, curva a curva, fica com o app de mapas do aparelho ("Abrir no app de mapas").
-import { lazy, Suspense, useMemo, useRef } from 'react';
+import { Suspense, useMemo, useRef } from 'react';
+import { MapaBase } from '../mapa/mapaPreguicoso';
 import { useLocation } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -30,8 +31,6 @@ import { voltarComTransicao } from '../../lib/transicao';
 import type { ControleMapa } from '../mapa/MapaBase';
 import { PostoIndisponivel } from './CheckIn';
 import './posto.css';
-
-const MapaBase = lazy(() => import('../mapa/MapaBase'));
 
 const ICONE_MANOBRA: Record<Manobra, LucideIcon> = {
   partida: Navigation,

@@ -40,22 +40,29 @@ function comTransicao(sentido: Sentido, mudar: () => void | Promise<void>) {
   const vez = ++vezAtual;
   raiz.dataset.transicao = sentido;
   const t = document.startViewTransition(mudar);
-  // Uma transição nova pula a anterior: só a da vez limpa o atributo.
-  t.finished.finally(() => {
+  // Uma transição nova pula a anterior, e aí ready rejeita: é esperado, não é erro.
+  t.ready.catch(() => {});
+  // Erro de verdade é a troca de tela falhar (render do React): vai para o console.
+  t.updateCallbackDone.catch((e) => console.error('[Mapere] troca de tela', e));
+  // Só a transição da vez limpa o atributo, termine ela bem ou não.
+  const limpar = () => {
     if (vez === vezAtual) delete raiz.dataset.transicao;
-  });
+  };
+  t.finished.then(limpar, limpar);
 }
 
 function caminhoDe(destino: string) {
   return new URL(destino, location.href).pathname;
 }
 
-// Tela nova ainda carregando (aria-busy): espera um pouco por ela, para não deslizar uma tela vazia.
+// Tela nova ainda carregando (aria-busy, ou o mapa no fundo provisório do lazy): espera um pouco por ela,
+// para não deslizar uma tela vazia.
+const CARREGANDO = '.tela[aria-busy="true"], .mapa-base--carregando';
 function esperarTelaPronta(limiteMs = 300) {
   return new Promise<void>((pronto) => {
     const inicio = performance.now();
     const olhar = () => {
-      if (!document.querySelector('.tela[aria-busy="true"]') || performance.now() - inicio > limiteMs) pronto();
+      if (!document.querySelector(CARREGANDO) || performance.now() - inicio > limiteMs) pronto();
       else setTimeout(olhar, 16); // setTimeout: o rAF pode ficar parado enquanto a transição segura o desenho
     };
     olhar();

@@ -1,5 +1,6 @@
 // Tela 01 · Mapa, com os estados 25 (sem localização), 20 (sem conexão) e 21 (nenhum posto).
-import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useMemo, useRef, useState } from 'react';
+import { MapaBase } from './mapaPreguicoso';
 import { useLocation, useSearch } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -38,8 +39,6 @@ import { usePreCarregarPosto } from '../../dados/posto';
 import type { ControleMapa } from './MapaBase';
 import { ChipsRapidos } from './ChipsRapidos';
 import './mapa.css';
-
-const MapaBase = lazy(() => import('./MapaBase'));
 
 // Margens do mapa: abaixo da busca e dos chips (o centro útil fica entre eles e a folha).
 const TOPO_MAPA = 172;
