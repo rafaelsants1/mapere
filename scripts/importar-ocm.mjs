@@ -8,7 +8,7 @@
 // - ocm-postos.json: o que vai para o banco, para conferir antes;
 // - importar-ocm.sql: upsert de operadora e posto (fonte 'ocm', chave id_externo) e os conectores dos postos que
 //   ainda não têm nenhum (rodar de novo não apaga o status que os check-ins deram a cada conector).
-// Os 4 postos fictícios não saem por aqui: com poucos postos reais, a decisão é do Rafael (ponto de controle do plano).
+// Os 4 postos fictícios da demo saíram do banco em 12/12, por decisão do Rafael: o mapa só tem postos reais.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -214,4 +214,4 @@ for (const p of postos)
     `  ${p.id_externo} · ${p.nome} · ${p.bairro ?? '-'}, ${p.cidade} · ${p.operadora} · ${p.conectores.map((c) => `${c.tipo} ${c.kw}kW`).join(', ')} · R$/kWh ${p.preco_kwh ?? '-'} · ${p.km_de_aracaju} km`,
   );
 if (fora.length) console.log(`De fora:\n  ${fora.join('\n  ')}`);
-if (postos.length < 10) console.log('PONTO DE CONTROLE: menos de 10 postos. Não apague os fictícios sem falar com o Rafael.');
+if (postos.length < 10) console.log('Aviso: menos de 10 postos importados.');
