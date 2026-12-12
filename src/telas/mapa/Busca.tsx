@@ -1,4 +1,5 @@
-// Tela 15 · Busca: bairros e nomes dos postos (plano: sem geocodificação externa), com a lista ou o mapa.
+// Tela 15 · Busca: bairros e nomes dos postos em volta do ponto do mapa (plano: sem geocodificação externa), com a
+// lista ou o mapa.
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Link, useLocation, useSearch } from 'wouter';
 import { ArrowRight, ChevronLeft, Map as IconeMapa, Search } from 'lucide-react';
@@ -8,12 +9,12 @@ import { useSessao } from '../../dados/contextoSessao';
 import { normalizar, useVeiculo } from '../../dados/veiculo';
 import { useLocalizacao } from '../../dados/ambiente';
 import { passaNoFiltro, pluguesDoFiltro, useFiltros, usePostosProximos, type Posto } from '../../dados/postos';
-import { CENTRO_ARACAJU, distanciaM, formatarDistancia, type Ponto } from '../../lib/geo';
+import { CENTRO_ARACAJU, distanciaM, formatarDistancia, pontoDaUrl, type Ponto } from '../../lib/geo';
 import { linhaConfirmacao } from '../../lib/status';
 import { ChipsRapidos } from './ChipsRapidos';
 import './mapa.css';
 
-// A busca cobre a cidade toda, não só o raio do mapa.
+// A busca cobre a cidade toda em volta do ponto, não só o raio do mapa.
 const RAIO_BUSCA_KM = 30;
 
 interface Bairro {
@@ -51,14 +52,20 @@ export function Busca() {
   const [, navegar] = useLocation();
   const parametros = new URLSearchParams(useSearch());
   const [texto, setTexto] = useState(parametros.get('q') ?? '');
+  // ?perto= é o que o mapa mostrava (a pessoa, o bairro escolhido ou onde ela arrastou).
+  const pertoUrl = parametros.get('perto');
+  const perto = useMemo(() => pontoDaUrl(pertoUrl), [pertoUrl]);
   const termo = normalizar(useDeferredValue(texto).trim());
   const { usuarioId } = useSessao();
   const veiculo = useVeiculo(usuarioId);
   const doCarro = veiculo.data?.plugues.length ? veiculo.data.plugues : null;
   const [filtros, setFiltros] = useFiltros();
   const { pos } = useLocalizacao();
-  const postos = usePostosProximos(CENTRO_ARACAJU, RAIO_BUSCA_KM);
-  const origem = pos ?? CENTRO_ARACAJU;
+  // Sem o ponto do mapa (link direto para /busca), a pessoa ou o centro de Aracaju.
+  const centro = perto ?? pos ?? CENTRO_ARACAJU;
+  const postos = usePostosProximos(centro, RAIO_BUSCA_KM);
+  // A distância mostrada é a partir da pessoa, quando se sabe onde ela está (como no mapa).
+  const origem = pos ?? centro;
 
   const bairros = useMemo(() => bairrosQueBatem(postos.data ?? [], termo), [postos.data, termo]);
   // Com um bairro achado, a lista são os postos perto dele (como na 15); sem bairro, os que batem pelo nome ou endereço.
@@ -69,18 +76,22 @@ export function Busca() {
       if (!termo || bairro) return true;
       return [p.nome, p.bairro, p.endereco, p.operadora].some((campo) => campo && normalizar(campo).includes(termo));
     });
-    const ordem = bairro?.centro ?? origem;
+    const ordem = bairro?.centro ?? centro;
     return lista
       .map((p) => ({ ...p, distanciaM: distanciaM(origem, p), ordem: distanciaM(ordem, p) }))
       .sort((a, b) => a.ordem - b.ordem);
-  }, [postos.data, filtros, doCarro, termo, origem, bairro]);
+  }, [postos.data, filtros, doCarro, termo, origem, centro, bairro]);
 
   const compativeis = pluguesDoFiltro(filtros, doCarro) !== null;
   const contagem = `${resultados.length} ${resultados.length === 1 ? 'posto' : 'postos'}${compativeis ? (resultados.length === 1 ? ' compatível' : ' compatíveis') : ''}`;
 
   function escrever(v: string) {
     setTexto(v);
-    navegar(v ? `/busca?q=${encodeURIComponent(v)}` : '/busca', { replace: true });
+    const novos = new URLSearchParams();
+    if (v) novos.set('q', v);
+    if (pertoUrl) novos.set('perto', pertoUrl);
+    const consulta = novos.toString(); // .size não existe no Safari 16
+    navegar(consulta ? `/busca?${consulta}` : '/busca', { replace: true });
   }
 
   function verNoMapa() {

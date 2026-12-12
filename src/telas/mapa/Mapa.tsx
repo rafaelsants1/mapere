@@ -17,7 +17,7 @@ import {
   Users,
   WifiOff,
 } from 'lucide-react';
-import { CENTRO_ARACAJU, distanciaM, etaMin, formatarDistancia, formatarEta, type Ponto } from '../../lib/geo';
+import { CENTRO_ARACAJU, distanciaM, etaMin, formatarDistancia, formatarEta, pontoDaUrl, type Ponto } from '../../lib/geo';
 import { rotaOsrm } from '../../lib/rotaOsrm';
 import { confirmadoPor, tempoRelativo } from '../../lib/status';
 import { Botao, BotaoRedondo, ChipStatus } from '../../ui/controles';
@@ -56,15 +56,10 @@ let avisoFeito = false;
 // O posto escolhido volta igual ao sair do mapa e voltar (detalhe do posto, rota, filtros, outra aba).
 let escolhaGuardada: { id: string | null; fechado: boolean } = { id: null, fechado: true };
 
-function lerCentroDaUrl(valor: string | null): Ponto | null {
-  const [lat, lng] = (valor ?? '').split(',').map(Number);
-  return Number.isFinite(lat) && Number.isFinite(lng) && valor ? { lat, lng } : null;
-}
-
 export function Mapa() {
   const [, navegar] = useLocation();
   const busca = new URLSearchParams(useSearch());
-  const centroUrl = lerCentroDaUrl(busca.get('centro'));
+  const centroUrl = pontoDaUrl(busca.get('centro'));
   // ?posto= vem do "Ver no mapa" do check-in (04): o posto já abre escolhido.
   const postoUrl = busca.get('posto');
   const { usuarioId } = useSessao();
@@ -81,6 +76,8 @@ export function Mapa() {
   const centroEscolhido = centroArrastado ?? centroUrl;
   const centroConsulta = centroEscolhido ?? local.pos ?? CENTRO_ARACAJU;
   const postos = usePostosProximos(centroConsulta);
+  // A busca procura em volta do que o mapa mostra: quem arrastou até outra cidade busca lá.
+  const abrirBusca = () => navegar(`/busca?perto=${centroConsulta.lat.toFixed(3)},${centroConsulta.lng.toFixed(3)}`);
   const [escolhido, setEscolhido] = useState<string | null>(() => postoUrl ?? escolhaGuardada.id);
   // Tocar no mapa fora dos pinos fecha o posto: a folha desce com ele e o pino perde o destaque.
   const [fechado, setFechado] = useState(() => (postoUrl ? false : escolhaGuardada.fechado));
@@ -242,7 +239,7 @@ export function Mapa() {
           <Botao icone={LocateFixed} onClick={local.pedir} carregando={local.estado === 'pedindo'}>
             {local.estado === 'negada' ? 'Tentar ligar de novo' : 'Ligar localização'}
           </Botao>
-          <Botao tipo="secundario" className="botao--contorno-forte" icone={Search} onClick={() => navegar('/busca')}>
+          <Botao tipo="secundario" className="botao--contorno-forte" icone={Search} onClick={abrirBusca}>
             Buscar bairro
           </Botao>
           {local.estado === 'negada' && (
@@ -405,7 +402,7 @@ export function Mapa() {
 
       <header className={`mapa-topo${online ? '' : ' mapa-topo--offline'}`}>
         <div className="mapa-busca-linha">
-          <button type="button" className="mapa-busca" onClick={() => navegar('/busca')}>
+          <button type="button" className="mapa-busca" onClick={abrirBusca}>
             <Search size={18} aria-hidden="true" />
             <span>Buscar endereço ou bairro</span>
           </button>

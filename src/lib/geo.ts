@@ -8,6 +8,12 @@ export interface Ponto {
 // Tela 25 (Sem localização): o mapa abre no centro de Aracaju.
 export const CENTRO_ARACAJU: Ponto = { lat: -10.9472, lng: -37.0731 };
 
+/** "lat,lng" da URL (?centro= do mapa, ?perto= da busca); ausente ou fora do globo, nulo. */
+export function pontoDaUrl(valor: string | null): Ponto | null {
+  const [lat, lng] = (valor ?? '').split(',').map(Number);
+  return valor && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
+}
+
 const CHAVE = 'mapere:posicao';
 
 export function guardarPosicao(lat: number, lng: number) {
