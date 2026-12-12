@@ -1,6 +1,7 @@
 // Rota até o posto dentro do app: o mapa traça o caminho de carro (OSRM) e a lista mostra cada manobra.
-// A navegação com voz, curva a curva, fica com o app de mapas do aparelho ("Abrir no app de mapas").
-import { Suspense, useMemo, useRef } from 'react';
+// "Iniciar" entra na navegação curva a curva (Navegacao.tsx): a câmera desce para trás da seta e segue a
+// pessoa; "Ver prévia" percorre a rota sozinha. A navegação com voz fica com o app de mapas do aparelho.
+import { Suspense, useMemo, useRef, useState, useEffect } from 'react';
 import { MapaBase } from '../mapa/mapaPreguicoso';
 import { useLocation } from 'wouter';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -15,6 +16,7 @@ import {
   LocateFixed,
   MapPin,
   Navigation,
+  Play,
   RotateCw,
   Undo2,
   WifiOff,
@@ -27,9 +29,12 @@ import type { Posto } from '../../dados/postos';
 import { distanciaM, etaMin, formatarDistancia, formatarEta, linkRota, type Ponto } from '../../lib/geo';
 import { rotaOsrm, type Rota as RotaOsrm } from '../../lib/rotaOsrm';
 import type { Manobra } from '../../lib/instrucoesRota';
+import { marcosDosPassos, prepararLinha, trecho, type Coord } from '../../lib/navegacao';
 import { voltarComTransicao } from '../../lib/transicao';
 import type { ControleMapa } from '../mapa/MapaBase';
 import { PostoIndisponivel } from './CheckIn';
+import { PainelNavegacao } from './Navegacao';
+import { calcularGuia, useProgresso, useTelaAcesa, type ModoNavegacao } from './guiaNavegacao';
 import './posto.css';
 
 const ICONE_MANOBRA: Record<Manobra, LucideIcon> = {
@@ -49,6 +54,15 @@ const ICONE_MANOBRA: Record<Manobra, LucideIcon> = {
 const hora = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
 // Margens do mapa: o botão de voltar em cima e a borda arredondada do painel embaixo.
 const MARGENS = { topo: 72, baixo: 28 };
+// Navegando, a seta fica acima do cartão de baixo (tempo, distância e encerrar).
+const MARGEM_BAIXO_NAV = 150;
+
+// A navegação mora numa entrada do histórico com a mesma URL: o voltar do celular encerra a navegação
+// em vez de sair da tela (como as etapas do relato).
+function modoNoHistorico(): ModoNavegacao | null {
+  const v = (history.state as { navegacaoRota?: unknown } | null)?.navegacaoRota;
+  return v === 'gps' || v === 'previa' ? v : null;
+}
 
 export function Rota({ id }: { id: string }) {
   const [, navegar] = useLocation();
@@ -59,11 +73,30 @@ export function Rota({ id }: { id: string }) {
   const p = posto.data;
   const destino = useMemo<Ponto | null>(() => (p ? { lat: p.lat, lng: p.lng } : null), [p]);
   const origem = local.pos;
+  const [modo, setModo] = useState<ModoNavegacao | null>(modoNoHistorico);
+  // A rota da navegação fica parada desde o Iniciar (só muda se for recalculada); a do resumo segue a posição.
+  const [rotaNav, setRotaNav] = useState<RotaOsrm | null>(null);
+  const [linhaFixa, setLinhaFixa] = useState<[number, number][] | null>(null);
+  const [soltou, setSoltou] = useState(false);
+  const [recalculando, setRecalculando] = useState(false);
+  useTelaAcesa(modo != null);
+
+  useEffect(() => {
+    const caminho = window.location.pathname;
+    const ouvir = () => {
+      if (window.location.pathname !== caminho) return;
+      setModo(modoNoHistorico());
+      setSoltou(false);
+    };
+    window.addEventListener('popstate', ouvir);
+    return () => window.removeEventListener('popstate', ouvir);
+  }, []);
 
   // Mesma chave do mapa (telas/mapa/Mapa.tsx): vindo da folha do mapa, a rota já está pronta.
+  // Navegando, não busca de novo a cada 25 m: a navegação tem a rota dela.
   const rota = useQuery<RotaOsrm | null>({
     queryKey: ['rota', origem?.lat.toFixed(4), origem?.lng.toFixed(4), id],
-    enabled: Boolean(origem && destino && online),
+    enabled: Boolean(origem && destino && online && !modo),
     // A rota que falhou (null) não fica guardada: ao abrir de novo, tenta outra vez.
     staleTime: (q) => (q.state.data ? 5 * 60_000 : 0),
     gcTime: 10 * 60_000,
@@ -108,10 +141,46 @@ export function Rota({ id }: { id: string }) {
     [p, origem],
   );
 
+  // Navegação: a rota parada desde o Iniciar, a posição nela e a próxima manobra.
+  const rotaDaNav = modo ? (rotaNav ?? rota.data ?? null) : null;
+  const pontosNav = modo ? (rotaDaNav?.linha ?? linhaFixa ?? linha) : null;
+  const linhaNav = useMemo(() => (pontosNav && pontosNav.length > 1 ? prepararLinha(pontosNav) : null), [pontosNav]);
+  const passosNav = useMemo(() => rotaDaNav?.passos ?? [], [rotaDaNav]);
+  const marcos = useMemo(() => marcosDosPassos(passosNav), [passosNav]);
+  const somaPassos = passosNav.reduce((t, s) => t + s.duracaoS, 0);
+  const duracaoNavS = somaPassos || (rotaDaNav ? rotaDaNav.duracaoMin * 60 : linhaNav ? etaMin(linhaNav.total) * 60 : 0);
+  // Prévia: cinco vezes a velocidade média da rota, entre 12 e 35 m/s (dá para ver a rota toda em um ou dois minutos).
+  const velocidadePrevia = linhaNav && duracaoNavS > 0 ? Math.min(35, Math.max(12, (linhaNav.total / duracaoNavS) * 5)) : 20;
+  const progresso = useProgresso(modo, linhaNav, origem, velocidadePrevia, (pos: Coord) => {
+    if (!online || recalculando || !destino) return;
+    setRecalculando(true);
+    void rotaOsrm({ lat: pos[1], lng: pos[0] }, destino)
+      .then((r) => r && setRotaNav(r))
+      .finally(() => setRecalculando(false));
+  });
+  // O trecho já feito some, com uma folga de 40 m atrás da seta (ela chega a cada posição em 1 s).
+  const restante = useMemo(
+    () => (linhaNav && progresso ? trecho(linhaNav, Math.max(0, progresso.percorridoM - 40)) : null),
+    [linhaNav, progresso],
+  );
+
   if (posto.isPending) return <div className="tela" aria-busy="true" />;
   if (!p || !destino) return <PostoIndisponivel erro={posto.isError} aoTentar={() => posto.refetch()} />;
 
   const voltar = () => (history.length > 1 ? voltarComTransicao() : navegar(`/posto/${p.id}`, { replace: true }));
+  const iniciar = (novo: ModoNavegacao) => {
+    history.pushState({ ...(history.state ?? {}), navegacaoRota: novo }, '');
+    setRotaNav(rota.data ?? null);
+    setLinhaFixa(linha);
+    setSoltou(false);
+    setModo(novo);
+    window.scrollTo({ top: 0 });
+  };
+  const encerrar = () => (modoNoHistorico() ? history.back() : setModo(null));
+  const guia =
+    modo && progresso && linhaNav
+      ? calcularGuia(progresso, linhaNav, passosNav, marcos, duracaoNavS, destino, ICONE_MANOBRA)
+      : null;
   const passos = rota.data?.passos ?? [];
   const calculando = Boolean(origem) && online && rota.isPending;
   const aproximada = Boolean(origem) && !rota.data && !calculando;
@@ -119,21 +188,27 @@ export function Rota({ id }: { id: string }) {
   const minutos = rota.data?.duracaoMin ?? (distancia != null ? etaMin(distancia) : null);
 
   return (
-    <div className="tela tela--rota">
+    <div className="tela tela--rota" data-navegando={modo ? 'true' : undefined}>
       <div className="rota-mapa">
         <Suspense fallback={<div className="mapa-base mapa-base--carregando" />}>
           <MapaBase
             ref={controle}
             inicio={destino}
-            usuario={origem}
+            usuario={modo ? null : origem}
             postos={pino}
             selecionadoId={p.id}
-            rota={linha}
+            rota={modo ? restante : linha}
             raio={null}
             margens={MARGENS}
-            enquadrarComUsuario
+            enquadrarComUsuario={!modo}
             enquadrarPostos={false}
             enquadrarRota
+            navegacao={
+              modo && progresso
+                ? { alvo: { lat: progresso.pos[1], lng: progresso.pos[0] }, rumo: progresso.rumo, margemBaixo: MARGEM_BAIXO_NAV }
+                : null
+            }
+            aoSoltarCamera={() => setSoltou(true)}
             aoSelecionar={() => {}}
           />
         </Suspense>
@@ -229,7 +304,13 @@ export function Rota({ id }: { id: string }) {
 
         {passos.length > 0 && (
           <section className="rota-passos-bloco" aria-label="Passo a passo">
-            <h2 className="t-rotulo c-secundario">Passo a passo</h2>
+            <div className="rota-passos-cabeca">
+              <h2 className="t-rotulo c-secundario">Passo a passo</h2>
+              <button type="button" className="link-brasa rota-previa" onClick={() => iniciar('previa')}>
+                <Play size={16} aria-hidden="true" />
+                Ver prévia
+              </button>
+            </div>
             <ol className="rota-passos">
               {passos.map((s, i) => {
                 const I = ICONE_MANOBRA[s.manobra];
@@ -253,16 +334,49 @@ export function Rota({ id }: { id: string }) {
       </main>
 
       <footer className="rodape-fixo">
-        <a
-          className="botao botao--secundario botao--contorno-forte"
-          href={linkRota(p, p.nome)}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <ExternalLink size={20} aria-hidden="true" />
-          Abrir no app de mapas
-        </a>
+        {origem ? (
+          <div className="rota-rodape">
+            <Botao icone={Navigation} carregando={calculando} disabled={!linha} onClick={() => iniciar('gps')}>
+              Iniciar
+            </Botao>
+            <a
+              className="redondo redondo--superficie rota-externo"
+              href={linkRota(p, p.nome)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Abrir no app de mapas"
+            >
+              <ExternalLink size={22} aria-hidden="true" />
+            </a>
+          </div>
+        ) : (
+          <a
+            className="botao botao--secundario botao--contorno-forte"
+            href={linkRota(p, p.nome)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <ExternalLink size={20} aria-hidden="true" />
+            Abrir no app de mapas
+          </a>
+        )}
       </footer>
+
+      {modo && guia && (
+        <PainelNavegacao
+          guia={guia}
+          modo={modo}
+          nomePosto={p.nome}
+          soltou={soltou}
+          recalculando={recalculando}
+          aoRecentrar={() => {
+            setSoltou(false);
+            controle.current?.recentrar();
+          }}
+          aoEncerrar={encerrar}
+          aoFazerCheckin={() => navegar(`/posto/${p.id}/checkin`, { replace: true })}
+        />
+      )}
     </div>
   );
 }

@@ -712,3 +712,203 @@
   min-height: 44px;
   padding-inline: 16px;
 }
+
+/* ---------- Iniciar e Ver prévia (tela de rota) ---------- */
+.rota-passos-cabeca {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rota-previa {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+.rota-rodape {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rota-rodape .botao {
+  flex: 1;
+}
+.rota-externo {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
+}
+
+/* ---------- Navegação: o mapa ocupa a tela toda; faixa da manobra em cima e resumo embaixo ---------- */
+.tela--rota[data-navegando='true'] .rota-mapa {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  height: auto;
+  min-height: 0;
+}
+.tela--rota[data-navegando='true'] :is(.rota-mapa-topo, .rota-centrar) {
+  display: none;
+}
+.tela--rota[data-navegando='true'] .rodape-fixo {
+  visibility: hidden;
+}
+.nav-camada {
+  position: fixed;
+  inset: 0;
+  z-index: 31;
+  pointer-events: none;
+}
+.nav-camada > * {
+  pointer-events: auto;
+}
+.nav-topo {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  right: var(--m-tela);
+  left: var(--m-tela);
+  animation: nav-desce 560ms var(--mola) 200ms both;
+}
+.nav-faixa {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 84px;
+  padding: 14px 18px 14px 14px;
+  border-radius: 24px;
+  background: var(--c-noite);
+  color: var(--c-creme);
+  box-shadow: 0 10px 30px rgb(23 17 14 / 0.35);
+}
+.nav-faixa-icone {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: var(--c-brasa);
+  color: var(--c-noite);
+}
+.nav-faixa--fim .nav-faixa-icone {
+  background: var(--c-livre);
+}
+.nav-faixa-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.nav-faixa-texto p {
+  margin: 0;
+}
+.nav-faixa-dist {
+  font: var(--tx-titulo-medio);
+}
+.nav-faixa-instrucao {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+/* A manobra seguinte, quando vem logo depois: presa embaixo da faixa, como nos apps de mapa. */
+.nav-depois {
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin: -12px 0 0 16px;
+  padding: 18px 14px 8px;
+  border-radius: 0 0 16px 16px;
+  background: var(--c-superficie);
+  color: var(--c-creme);
+  box-shadow: 0 6px 16px rgb(23 17 14 / 0.25);
+}
+.nav-recentrar {
+  position: absolute;
+  bottom: calc(158px + env(safe-area-inset-bottom, 0px));
+  left: var(--m-tela);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--c-creme-claro);
+  color: var(--c-noite);
+  box-shadow: 0 4px 16px rgb(23 17 14 / 0.25);
+  cursor: pointer;
+  animation: nav-surge 320ms var(--mola) both;
+}
+.nav-base {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px var(--m-tela) max(20px, calc(env(safe-area-inset-bottom, 0px) + 8px));
+  border-radius: 24px 24px 0 0;
+  background: var(--c-noite);
+  color: var(--c-creme);
+  box-shadow: 0 -8px 24px rgb(23 17 14 / 0.3);
+  animation: nav-sobe 560ms var(--mola) 200ms both;
+}
+.nav-base-resumo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.nav-base-resumo p {
+  margin: 0;
+}
+.nav-previa {
+  margin-top: 4px;
+  color: var(--c-brasa);
+}
+.nav-encerrar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--c-defeito);
+  color: var(--c-creme-claro);
+  cursor: pointer;
+  transition: scale 200ms var(--mola);
+}
+.nav-encerrar:active {
+  scale: 0.92;
+}
+.nav-base-chegou {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+}
+@keyframes nav-desce {
+  from {
+    opacity: 0;
+    transform: translateY(-130%);
+  }
+}
+@keyframes nav-sobe {
+  from {
+    transform: translateY(110%);
+  }
+}
+@keyframes nav-surge {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}

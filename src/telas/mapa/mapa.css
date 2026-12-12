@@ -476,3 +476,14 @@
   height: 56px;
   border-radius: 28px;
 }
+
+/* Seta da navegação: deitada no mapa inclinado e virada para o caminho (telas/posto/Rota.tsx). */
+.seta-navegacao {
+  width: 56px;
+  height: 56px;
+  filter: drop-shadow(0 3px 6px rgb(23 17 14 / 0.35));
+  pointer-events: none;
+}
+.seta-navegacao svg {
+  display: block;
+}

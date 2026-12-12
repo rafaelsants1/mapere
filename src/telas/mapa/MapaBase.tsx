@@ -19,6 +19,16 @@ export interface ControleMapa {
   centrar(p: Ponto, zoom?: number): void;
   /** enquadra o centro da vista e o posto mais perto dele */
   mostrarMaisPerto(): void;
+  /** navegação: volta a câmera para trás da seta, que ela passa a seguir de novo */
+  recentrar(): void;
+}
+
+/** Navegação curva a curva: onde a seta deve chegar (a cada posição nova) e para onde ela aponta. */
+export interface Navegacao {
+  alvo: Ponto;
+  rumo: number;
+  /** altura do cartão de baixo, para a seta ficar acima dele */
+  margemBaixo: number;
 }
 
 interface Props {
@@ -40,7 +50,31 @@ interface Props {
   aoVerPostos?: (algum: boolean) => void;
   /** tela de rota: enquadra a linha inteira quando ela chega (e de novo se as margens mudarem) */
   enquadrarRota?: boolean;
+  /** navegação: câmera inclinada e virada para o caminho, atrás da seta que segue a pessoa */
+  navegacao?: Navegacao | null;
+  /** na navegação, a pessoa arrastou ou deu zoom: a câmera parou de seguir */
+  aoSoltarCamera?: () => void;
 }
+
+// Câmera da navegação, como nos apps de mapa: perto, inclinada e com a seta no terço de baixo da tela.
+const ZOOM_NAV = 17.4;
+const INCLINACAO_NAV = 58;
+// Cada posição nova (GPS ou prévia, uma por segundo) é alcançada em 1 s: a seta anda sem pulos.
+const PASSO_NAV_MS = 1000;
+const SETA =
+  '<svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26" fill="rgb(240 100 30 / 0.18)"/>' +
+  '<path d="M28 8 L42 44 L28 36 L14 44 Z" fill="#F0641E" stroke="#FBF8F2" stroke-width="3.5" stroke-linejoin="round"/></svg>';
+
+function paddingNav(m: MapaML, baixo: number) {
+  return { top: Math.round(m.getContainer().clientHeight * 0.46), bottom: baixo, left: 0, right: 0 };
+}
+
+// Diferença entre dois rumos pelo lado mais curto (de 350° para 10° são +20°, não -340°).
+function giro(de: number, para: number): number {
+  return ((((para - de) % 360) + 540) % 360) - 180;
+}
+
+const suave = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 const VAZIO: FeatureCollection = { type: 'FeatureCollection', features: [] };
 
@@ -64,6 +98,29 @@ function enquadrar(m: MapaML, pontos: Ponto[], maxZoom: number, duration: number
     ],
     { padding: { top: 70, bottom: 50, left: 70, right: 90 }, maxZoom, duration },
   );
+}
+
+// Visão geral da rota: reta, com o norte para cima e as margens da tela; vale também ao sair da navegação,
+// quando a câmera ainda está inclinada e com as margens dela.
+function enquadrarVisaoGeral(m: MapaML, pontos: Ponto[], margens: { topo: number; baixo: number }, duration: number) {
+  const lngs = pontos.map((p) => p.lng);
+  const lats = pontos.map((p) => p.lat);
+  const cam = m.cameraForBounds(
+    [
+      [Math.min(...lngs), Math.min(...lats)],
+      [Math.max(...lngs), Math.max(...lats)],
+    ],
+    { padding: { top: margens.topo + 70, bottom: margens.baixo + 50, left: 70, right: 90 }, absolutePadding: true, maxZoom: 16 },
+  );
+  if (!cam) return;
+  m.easeTo({
+    center: cam.center,
+    zoom: cam.zoom,
+    bearing: 0,
+    pitch: 0,
+    padding: { top: margens.topo, bottom: margens.baixo, left: 0, right: 0 },
+    duration,
+  });
 }
 
 function circulo(c: Ponto, km: number): Feature {
@@ -116,6 +173,8 @@ export default function MapaBase({
   aoMover,
   aoVerPostos,
   enquadrarRota = false,
+  navegacao = null,
+  aoSoltarCamera,
 }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
   const mapa = useRef<MapaML | null>(null);
@@ -123,7 +182,7 @@ export default function MapaBase({
   const voce = useRef<Marker | null>(null);
   const pronto = useRef(false);
   const ultimo = useRef({ rota, raio });
-  const chamadas = useRef({ aoSelecionar, aoMover, aoVerPostos });
+  const chamadas = useRef({ aoSelecionar, aoMover, aoVerPostos, aoSoltarCamera });
   const inicial = useRef(inicio);
   const usuarioAtual = useRef(usuario);
   const postosAtuais = useRef(postos);
@@ -132,12 +191,22 @@ export default function MapaBase({
   const enquadrouPostos = useRef(false);
   const enquadradoId = useRef<string | null>(null);
   const pessoaMexeu = useRef(false);
+  // Navegação: a seta, onde ela está desenhada agora, o trecho que está andando e se a câmera a segue.
+  const nav = useRef(navegacao);
+  const margensAtuais = useRef(margens);
+  const seta = useRef<Marker | null>(null);
+  const exibido = useRef<{ lat: number; lng: number; rumo: number } | null>(null);
+  const andando = useRef<{ de: { lat: number; lng: number; rumo: number }; t0: number } | null>(null);
+  const seguindo = useRef(false);
+  const entrando = useRef(false);
 
   useEffect(() => {
     ultimo.current = { rota, raio };
-    chamadas.current = { aoSelecionar, aoMover, aoVerPostos };
+    chamadas.current = { aoSelecionar, aoMover, aoVerPostos, aoSoltarCamera };
     usuarioAtual.current = usuario;
     postosAtuais.current = postos;
+    nav.current = navegacao;
+    margensAtuais.current = margens;
   });
 
   // "Sim" avisa na hora; "não" espera a câmera assentar, para um enquadramento animado não piscar o aviso.
@@ -167,6 +236,23 @@ export default function MapaBase({
       const centro = { lat: c.lat, lng: c.lng };
       const perto = lista.reduce((a, b) => (distanciaM(centro, a) <= distanciaM(centro, b) ? a : b));
       enquadrar(m, [centro, perto], 15, 600);
+    },
+    recentrar: () => {
+      const m = mapa.current;
+      const e = exibido.current;
+      const n = nav.current;
+      if (!m || !e || !n) return;
+      seguindo.current = true;
+      entrando.current = true;
+      m.once('moveend', () => (entrando.current = false));
+      m.easeTo({
+        center: [e.lng, e.lat],
+        bearing: e.rumo,
+        pitch: INCLINACAO_NAV,
+        zoom: ZOOM_NAV,
+        padding: paddingNav(m, n.margemBaixo),
+        duration: 700,
+      });
     },
   }));
 
@@ -223,6 +309,14 @@ export default function MapaBase({
       caixa.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
       conferirVista();
     });
+    // Na navegação, arrastar ou dar zoom solta a câmera da seta (o "Recentralizar" a prende de novo).
+    const soltar = (e: MapLibreEvent<unknown>) => {
+      if (!e.originalEvent || !seta.current || !seguindo.current) return;
+      seguindo.current = false;
+      chamadas.current.aoSoltarCamera?.();
+    };
+    m.on('dragstart', soltar);
+    m.on('zoomstart', soltar);
     m.on('moveend', (e: MapLibreEvent<unknown>) => {
       conferirVista();
       if (!e.originalEvent) return;
@@ -336,16 +430,97 @@ export default function MapaBase({
 
   // Tela de rota: a linha toda à vista, do ponto de partida ao posto. Depois que a pessoa mexe no mapa
   // (arrastar, zoom, "Centralizar em mim"), a rota que se atualiza no caminho não puxa mais a câmera.
+  // Na navegação a câmera é dela; ao sair, a rota inteira volta a ser enquadrada, reta e com o norte para cima.
+  const navAtiva = navegacao != null;
   useEffect(() => {
     const m = mapa.current;
-    if (!m || !enquadrarRota || !rota || rota.length < 2 || pessoaMexeu.current) return;
-    enquadrar(
+    if (!m || navAtiva || !enquadrarRota || !rota || rota.length < 2 || pessoaMexeu.current) return;
+    // Saindo da navegação, a caixa do mapa acabou de encolher (tela cheia → metade): o maplibre só percebe no
+    // próximo quadro, e o enquadramento sairia com o tamanho antigo.
+    m.resize();
+    enquadrarVisaoGeral(
       m,
       rota.map(([lng, lat]) => ({ lat, lng })),
-      16,
-      600,
+      { topo: margens.topo, baixo: margens.baixo },
+      m.getPitch() > 0 ? 1000 : 600,
     );
-  }, [enquadrarRota, rota, margens.topo, margens.baixo]);
+  }, [enquadrarRota, rota, margens.topo, margens.baixo, navAtiva]);
+
+  // Navegação: entra com a câmera descendo para trás da seta (a "mudança de câmera" do Iniciar) e, a cada
+  // quadro, leva a seta da posição anterior à nova; seguindo, a câmera vai junto, virada para o caminho.
+  useEffect(() => {
+    const m = mapa.current;
+    const n = nav.current;
+    if (!m || !navAtiva || !n) return;
+    // A caixa do mapa acabou de virar tela cheia: mede antes de mover a câmera.
+    m.resize();
+    const el = document.createElement('div');
+    el.className = 'seta-navegacao';
+    el.setAttribute('role', 'img');
+    el.setAttribute('aria-label', 'Você');
+    el.innerHTML = SETA;
+    const s = new Marker({ element: el, rotationAlignment: 'map', pitchAlignment: 'map' })
+      .setLngLat([n.alvo.lng, n.alvo.lat])
+      .setRotation(n.rumo)
+      .addTo(m);
+    seta.current = s;
+    exibido.current = { lat: n.alvo.lat, lng: n.alvo.lng, rumo: n.rumo };
+    andando.current = null;
+    seguindo.current = true;
+    entrando.current = true;
+    const fimEntrada = () => (entrando.current = false);
+    m.once('moveend', fimEntrada);
+    const reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    m.easeTo({
+      center: [n.alvo.lng, n.alvo.lat],
+      bearing: n.rumo,
+      pitch: INCLINACAO_NAV,
+      zoom: ZOOM_NAV,
+      padding: paddingNav(m, n.margemBaixo),
+      duration: reduzir ? 0 : 1800,
+      easing: suave,
+    });
+    let quadro = 0;
+    const passo = (agora: number) => {
+      const a = andando.current;
+      const e = exibido.current;
+      const alvo = nav.current;
+      if (a && e && alvo) {
+        const k = Math.min(1, (agora - a.t0) / PASSO_NAV_MS);
+        e.lat = a.de.lat + (alvo.alvo.lat - a.de.lat) * k;
+        e.lng = a.de.lng + (alvo.alvo.lng - a.de.lng) * k;
+        e.rumo = (a.de.rumo + giro(a.de.rumo, alvo.rumo) * k + 360) % 360;
+        s.setLngLat([e.lng, e.lat]).setRotation(e.rumo);
+        if (seguindo.current && !entrando.current) m.jumpTo({ center: [e.lng, e.lat], bearing: e.rumo });
+        if (k >= 1) andando.current = null;
+      }
+      quadro = requestAnimationFrame(passo);
+    };
+    quadro = requestAnimationFrame(passo);
+    return () => {
+      cancelAnimationFrame(quadro);
+      m.off('moveend', fimEntrada);
+      s.remove();
+      seta.current = null;
+      exibido.current = null;
+      andando.current = null;
+      seguindo.current = false;
+      entrando.current = false;
+      // Saindo da navegação, a visão geral enquadra a rota de novo (efeito acima).
+      pessoaMexeu.current = false;
+    };
+  }, [navAtiva]);
+
+  // Posição nova: a seta parte de onde está desenhada agora e chega lá em PASSO_NAV_MS.
+  const alvoNavLat = navegacao?.alvo.lat;
+  const alvoNavLng = navegacao?.alvo.lng;
+  const rumoNav = navegacao?.rumo;
+  useEffect(() => {
+    const e = exibido.current;
+    if (!e || alvoNavLat == null || alvoNavLng == null || rumoNav == null) return;
+    if (e.lat === alvoNavLat && e.lng === alvoNavLng && e.rumo === rumoNav) return;
+    andando.current = { de: { ...e }, t0: performance.now() };
+  }, [alvoNavLat, alvoNavLng, rumoNav]);
 
   // Sem posto com os filtros: mostra o raio da busca inteiro.
   const raioLat = raio?.centro.lat;
