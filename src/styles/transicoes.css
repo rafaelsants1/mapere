@@ -1,0 +1,126 @@
+/* Transições entre telas (lib/transicao.ts põe o sentido em <html data-transicao>).
+   Referência: push do UINavigationController (a tela nova entra pela direita e a de trás recua ~30% e escurece)
+   e a folha do iOS (sobe de baixo; a de trás encolhe um pouco). Curva --mola, a mesma das folhas do app. */
+
+:root[data-transicao]::view-transition-old(root),
+:root[data-transicao]::view-transition-new(root) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--mola);
+  animation-fill-mode: both;
+  mix-blend-mode: normal;
+}
+
+/* Empurrar: a nova entra por cima, da direita; a de trás vai um pouco para a esquerda, mais escura. */
+:root[data-transicao='frente']::view-transition-old(root) {
+  animation-name: tela-recua;
+}
+:root[data-transicao='frente']::view-transition-new(root) {
+  animation-name: tela-entra-direita;
+}
+
+/* Voltar: a de cima sai para a direita; a de trás volta para o lugar. */
+:root[data-transicao='volta']::view-transition-old(root) {
+  z-index: 1;
+  animation-name: tela-sai-direita;
+}
+:root[data-transicao='volta']::view-transition-new(root) {
+  animation-name: tela-volta;
+}
+
+/* Folha: sobe de baixo; a de trás encolhe e escurece. Fechar faz o caminho inverso. */
+:root[data-transicao='folha']::view-transition-old(root) {
+  animation-name: tela-encolhe;
+}
+:root[data-transicao='folha']::view-transition-new(root) {
+  animation-name: folha-sobe;
+}
+:root[data-transicao='fecha-folha']::view-transition-old(root) {
+  z-index: 1;
+  animation-name: folha-desce;
+}
+:root[data-transicao='fecha-folha']::view-transition-new(root) {
+  animation-name: tela-cresce;
+}
+
+/* Aba: troca rápida no lugar; a barra fica parada e só a pílula desliza (ui/estrutura.tsx). */
+:root[data-transicao='aba']::view-transition-old(root) {
+  animation: 160ms ease-out both tela-some;
+}
+:root[data-transicao='aba']::view-transition-new(root) {
+  animation: 220ms ease-out 40ms both tela-aparece;
+}
+:root[data-transicao='aba'] .nav {
+  view-transition-name: nav;
+}
+:root[data-transicao='aba']::view-transition-old(nav) {
+  display: none;
+}
+:root[data-transicao='aba']::view-transition-new(nav),
+:root[data-transicao='aba']::view-transition-group(nav) {
+  animation: none;
+}
+
+@keyframes tela-entra-direita {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes tela-recua {
+  to {
+    transform: translateX(-30%);
+    filter: brightness(0.6);
+  }
+}
+@keyframes tela-sai-direita {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes tela-volta {
+  from {
+    transform: translateX(-30%);
+    filter: brightness(0.6);
+  }
+}
+@keyframes folha-sobe {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes folha-desce {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes tela-encolhe {
+  to {
+    transform: scale(0.93);
+    border-radius: 24px;
+    filter: brightness(0.55);
+  }
+}
+@keyframes tela-cresce {
+  from {
+    transform: scale(0.93);
+    border-radius: 24px;
+    filter: brightness(0.55);
+  }
+}
+@keyframes tela-some {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes tela-aparece {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

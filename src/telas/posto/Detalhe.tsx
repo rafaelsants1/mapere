@@ -11,6 +11,7 @@ import { usePostosProximos } from '../../dados/postos';
 import { urlDaFoto } from '../../dados/envios';
 import { useOnline } from '../../dados/ambiente';
 import { distanciaM, formatarDistancia, linkRota } from '../../lib/geo';
+import { voltarComTransicao } from '../../lib/transicao';
 import { STATUS, confirmacoesTexto, horaCurta, statusDe, tempoRelativo, type StatusBanco } from '../../lib/status';
 import { MOTIVOS } from '../../lib/motivos';
 import { formatarKw, rotuloPlugue } from '../../lib/plugues';
@@ -148,7 +149,7 @@ export function Detalhe({ id }: { id: string }) {
           <BotaoRedondo
             icone={ChevronLeft}
             rotulo="Voltar"
-            onClick={() => (history.length > 1 ? history.back() : navegar('/'))}
+            onClick={() => (history.length > 1 ? voltarComTransicao() : navegar('/'))}
           />
           <BotaoRedondo
             icone={Heart}

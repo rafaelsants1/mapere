@@ -1,5 +1,6 @@
 // Dados do detalhe do posto (telas 02, 16, 27): posto, conectores, relatos e favorito.
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { statusDe, type Status, type StatusBanco } from '../lib/status';
 import type { Motivo } from '../lib/motivos';
@@ -37,8 +38,8 @@ export function linhaDoPosto(p: DetalhePosto) {
   return [p.nome, [p.endereco, p.cidade].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
 }
 
-export function usePosto(id: string) {
-  return useQuery({
+function consultaPosto(id: string) {
+  return queryOptions({
     queryKey: ['posto', id],
     meta: { guardar: true },
     refetchInterval: 60_000,
@@ -76,6 +77,18 @@ export function usePosto(id: string) {
       };
     },
   });
+}
+
+export function usePosto(id: string) {
+  return useQuery(consultaPosto(id));
+}
+
+/** Busca o detalhe antes de abrir: a tela do posto já entra pronta na transição. */
+export function usePreCarregarPosto(id: string | null) {
+  const cliente = useQueryClient();
+  useEffect(() => {
+    if (id) void cliente.prefetchQuery({ ...consultaPosto(id), staleTime: 30_000 });
+  }, [cliente, id]);
 }
 
 export interface Relato {

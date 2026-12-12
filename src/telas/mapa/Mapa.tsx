@@ -23,6 +23,7 @@ import {
   usePostosProximos,
   type Posto,
 } from '../../dados/postos';
+import { usePreCarregarPosto } from '../../dados/posto';
 import type { ControleMapa } from './MapaBase';
 import { ChipsRapidos } from './ChipsRapidos';
 import './mapa.css';
@@ -110,6 +111,7 @@ export function Mapa() {
 
   // Sem rede, a folha avisa e o mapa não destaca posto nem rota (o status pode ter mudado).
   const mostrandoPosto = selecionado != null && online && (escolhidoVisivel != null || !semLocal);
+  usePreCarregarPosto(mostrandoPosto ? selecionado.id : null);
   let conteudo;
   let rotuloFolha = 'Posto mais próximo';
   if (mostrandoPosto) {

@@ -1,11 +1,21 @@
 // Peças de estrutura das telas: topo, navegação inferior, campo de texto, toast, logotipo e o fio ondulado.
-import { useCallback, useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type InputHTMLAttributes,
+  type ReactNode,
+} from 'react';
 import { Link, useLocation } from 'wouter';
 import { AnimatePresence, motion } from 'motion/react';
 import { Bell, Check, ChevronLeft, Eye, EyeOff, Heart, Map as IconeMapa, User, X, type LucideIcon } from 'lucide-react';
 import { BotaoRedondo } from './controles';
 import { ContextoToast, type DadosToast } from './toast';
 import { useNaoLidos } from '../dados/alertas';
+import { voltarComTransicao } from '../lib/transicao';
 
 // ---------- Topo: voltar (ou fechar), título no meio e um espaço de 52 à direita ----------
 export function Topo({
@@ -26,7 +36,7 @@ export function Topo({
   function voltar() {
     if (aoVoltar) return aoVoltar();
     if (voltarPara) return navegar(voltarPara);
-    if (history.length > 1) history.back();
+    if (history.length > 1) voltarComTransicao();
     else navegar('/');
   }
   return (
@@ -47,20 +57,79 @@ const ABAS: { aba: Aba; nome: string; href: string; icone: LucideIcon }[] = [
   { aba: 'perfil', nome: 'Perfil', href: '/perfil', icone: User },
 ];
 
+// Cada tela desenha a sua barra. A pílula da aba ativa fica guardada aqui quando a barra sai; se a barra
+// nova entra logo em seguida (troca de aba), a pílula desliza de onde estava, como a lente do iOS 26.
+let pilulaQueSaiu: { aba: Aba; x: number; largura: number; saiuEm: number } | null = null;
+const TROCA_MS = 600;
+
+function usePilulaDeslizante(ativa: Aba) {
+  const nav = useRef<HTMLElement>(null);
+  const pilula = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const n = nav.current;
+    const el = pilula.current;
+    const alvo = n?.querySelector<HTMLElement>(`[data-aba="${ativa}"]`);
+    if (!n || !el || !alvo) return;
+    const posicionar = () => {
+      el.style.top = `${alvo.offsetTop}px`;
+      el.style.height = `${alvo.offsetHeight}px`;
+      el.style.width = `${alvo.offsetWidth}px`;
+      el.style.transform = `translateX(${alvo.offsetLeft}px)`;
+    };
+    posicionar();
+    const antes = pilulaQueSaiu;
+    const fim = { x: alvo.offsetLeft, largura: alvo.offsetWidth };
+    if (
+      antes &&
+      antes.aba !== ativa &&
+      performance.now() - antes.saiuEm < TROCA_MS &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      const meio = (antes.x + fim.x) / 2;
+      el.animate(
+        [
+          { transform: `translateX(${antes.x}px)`, width: `${antes.largura}px` },
+          { transform: `translateX(${meio}px) scale(1.06, 0.9)`, offset: 0.45 },
+          { transform: `translateX(${fim.x}px)`, width: `${fim.largura}px` },
+        ],
+        { duration: 480, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' },
+      );
+      // O rótulo da aba nova fica creme até a lente chegar embaixo dele, e só então escurece.
+      const estilo = getComputedStyle(n);
+      const creme = estilo.getPropertyValue('--c-creme').trim();
+      const noite = estilo.getPropertyValue('--c-noite').trim();
+      if (creme && noite) {
+        alvo.animate([{ color: creme }, { color: creme, offset: 0.4 }, { color: noite }], { duration: 480, easing: 'ease-out' });
+      }
+    }
+    pilulaQueSaiu = null;
+    const aoRedimensionar = new ResizeObserver(posicionar);
+    aoRedimensionar.observe(n);
+    return () => {
+      aoRedimensionar.disconnect();
+      pilulaQueSaiu = { aba: ativa, x: alvo.offsetLeft, largura: alvo.offsetWidth, saiuEm: performance.now() };
+    };
+  }, [ativa]);
+  return { nav, pilula };
+}
+
 export function NavegacaoInferior({ ativa, semFundo = false }: { ativa: Aba; semFundo?: boolean }) {
   // Na aba Alertas o ponto some: abrir a 08 marca tudo como lido.
   const contagem = useNaoLidos();
   const naoLidos = ativa === 'alertas' ? 0 : contagem;
+  const { nav, pilula } = usePilulaDeslizante(ativa);
   return (
     <>
       {!semFundo && <div className="nav-fundo" aria-hidden="true" />}
-      <nav className="nav" aria-label="Seções do app">
+      <nav ref={nav} className="nav" aria-label="Seções do app">
+        <span ref={pilula} className="nav-pilula" aria-hidden="true" />
         {ABAS.map(({ aba, nome, href, icone: I }) => {
           const on = aba === ativa;
           return (
             <Link
               key={aba}
               href={href}
+              data-aba={aba}
               className={`nav-aba${on ? ' nav-aba--ativa' : ''}`}
               aria-current={on ? 'page' : undefined}
             >
