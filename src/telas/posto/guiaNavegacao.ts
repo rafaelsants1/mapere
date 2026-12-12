@@ -67,7 +67,8 @@ export function useProgresso(
         if (!l) return;
         const { latitude, longitude, heading, speed } = p.coords;
         const rumoGps = speed != null && speed > 2 && heading != null && !Number.isNaN(heading) ? heading : null;
-        const novo = progressoDe(l, [longitude, latitude], anterior.current?.percorridoM, rumoGps);
+        // Sem posição anterior, a navegação está no começo da rota (que sai de onde a pessoa estava).
+        const novo = progressoDe(l, [longitude, latitude], anterior.current?.percorridoM ?? 0, rumoGps);
         anterior.current = novo;
         setProgresso(novo);
         foraSeguidas.current = novo.foraM > 50 ? foraSeguidas.current + 1 : 0;
@@ -107,7 +108,7 @@ export function useProgresso(
   if (progresso) return progresso;
   // Antes da primeira posição: a prévia sai do começo da rota; o GPS, da última posição conhecida.
   if (modo === 'previa' || !inicio) return { pos: linha.pts[0], percorridoM: 0, foraM: 0, rumo: rumoEm(linha, 0) };
-  return progressoDe(linha, [inicio.lng, inicio.lat]);
+  return progressoDe(linha, [inicio.lng, inicio.lat], 0);
 }
 
 export interface Guia {

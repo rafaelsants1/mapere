@@ -75,16 +75,24 @@ export function rumoEm(l: Linha, d: number, adiante = 25): number {
   return 0;
 }
 
+// Entre uma posição e a seguinte, o encaixe só procura de 30 m atrás a 400 m à frente da anterior, e cada
+// metro além de 20 m de avanço pesa como 10 cm a mais de distância da rua.
+const RECUO_M = 30;
+const AVANCO_M = 400;
+const PESO_AVANCO = 0.1;
+
 /**
- * O ponto da rota mais perto da posição. Com a dica (metros já feitos no encaixe anterior), prefere os
- * trechos à frente dela: num retorno, a ida e a volta passam pela mesma rua e o encaixe não pode voltar
- * para a ida. Se nenhum trecho à frente fica a até 40 m, vale o mais perto de todos (a pessoa saiu da rota).
+ * O ponto da rota mais perto da posição. Com a dica (metros já feitos no encaixe anterior), fica perto dela:
+ * num retorno, a ida e a volta correm lado a lado, e o GPS puxado para a outra pista não pode nem voltar
+ * para a ida já feita nem pular o retorno. Se nada perto da dica fica a até 40 m da posição, vale o mais
+ * perto de todos (a pessoa saiu da rota).
  */
 export function encaixar(l: Linha, p: Coord, dica?: number): Encaixe {
   const kx = 111_320 * Math.cos(p[1] * RAD);
   const ky = 110_574;
   let melhor: Encaixe | null = null;
-  let melhorAFrente: Encaixe | null = null;
+  let melhorPerto: Encaixe | null = null;
+  let notaPerto = Infinity;
   for (let i = 0; i < l.pts.length - 1; i++) {
     const ax = (l.pts[i][0] - p[0]) * kx;
     const ay = (l.pts[i][1] - p[1]) * ky;
@@ -101,9 +109,15 @@ export function encaixar(l: Linha, p: Coord, dica?: number): Encaixe {
       segmento: i,
     };
     if (!melhor || e.foraM < melhor.foraM) melhor = e;
-    if (dica != null && e.percorridoM >= dica - 30 && (!melhorAFrente || e.foraM < melhorAFrente.foraM)) melhorAFrente = e;
+    if (dica != null && e.percorridoM >= dica - RECUO_M && e.percorridoM <= dica + AVANCO_M) {
+      const nota = e.foraM + PESO_AVANCO * Math.max(0, e.percorridoM - dica - 20);
+      if (nota < notaPerto) {
+        notaPerto = nota;
+        melhorPerto = e;
+      }
+    }
   }
-  if (melhorAFrente && melhorAFrente.foraM <= 40) return melhorAFrente;
+  if (melhorPerto && melhorPerto.foraM <= 40) return melhorPerto;
   return melhor ?? { ponto: l.pts[0], percorridoM: 0, foraM: metros(l.pts[0], p), segmento: 0 };
 }
 

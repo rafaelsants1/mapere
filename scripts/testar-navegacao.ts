@@ -75,6 +75,21 @@ perto(naVolta.percorridoM, volta.total - 100, 3, 'progresso na volta');
 // Longe da rota pela dica (desvio de verdade): vale o mais perto de todos.
 igual(encaixar(volta, [-37.05, -10.949], 450).segmento >= 0, true);
 
+// Avenida de mão dupla com retorno a 150 m: a pista de volta corre 15 m ao lado da de ida. Subindo, a 100 m,
+// o GPS puxa 9 m para o lado da volta (fica a 6 m dela): o encaixe continua na ida, sem pular o retorno.
+const kxAv = 111_320 * Math.cos((10.95 * Math.PI) / 180);
+const IDA_FIM: Coord = [-37.06, -10.95 + 150 / 110_574];
+const VOLTA_INI: Coord = [-37.06 + 15 / kxAv, -10.95 + 150 / 110_574];
+const avenida = prepararLinha([SUL, IDA_FIM, VOLTA_INI, [-37.06 + 15 / kxAv, -10.95]]);
+const puxado: Coord = [-37.06 + 9 / kxAv, -10.95 + 100 / 110_574];
+const naIda = encaixar(avenida, puxado, 85);
+igual(naIda.segmento, 0);
+perto(naIda.percorridoM, 100, 2, 'progresso segue na ida');
+// Sem dica, no começo da navegação, vale o mesmo: o progresso parte do zero.
+igual(encaixar(avenida, puxado, 0).segmento, 0);
+// Já na volta (dica depois do retorno), a mesma posição fica na volta.
+igual(encaixar(avenida, puxado, 190).segmento, 2);
+
 // Marcos: onde começa cada passo, somando as distâncias dos anteriores.
 const marcos = marcosDosPassos([{ distanciaM: 100 }, { distanciaM: 200 }, { distanciaM: 50 }, { distanciaM: 0 }]);
 igual(marcos, [0, 100, 300, 350]);

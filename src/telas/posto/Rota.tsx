@@ -73,15 +73,16 @@ export function Rota({ id }: { id: string }) {
   const p = posto.data;
   const destino = useMemo<Ponto | null>(() => (p ? { lat: p.lat, lng: p.lng } : null), [p]);
   const origem = local.pos;
-  const [modo, setModo] = useState<ModoNavegacao | null>(modoNoHistorico);
+  // Recarregada no meio da navegação, a tela abre na visão geral (a rota e o GPS ainda não estão prontos).
+  const [modo, setModo] = useState<ModoNavegacao | null>(null);
   // A rota da navegação fica parada desde o Iniciar (só muda se for recalculada); a do resumo segue a posição.
   const [rotaNav, setRotaNav] = useState<RotaOsrm | null>(null);
   const [linhaFixa, setLinhaFixa] = useState<[number, number][] | null>(null);
   const [soltou, setSoltou] = useState(false);
   const [recalculando, setRecalculando] = useState(false);
-  useTelaAcesa(modo != null);
 
   useEffect(() => {
+    if (modoNoHistorico()) history.replaceState({ ...history.state, navegacaoRota: undefined }, '');
     const caminho = window.location.pathname;
     const ouvir = () => {
       if (window.location.pathname !== caminho) return;
@@ -151,13 +152,16 @@ export function Rota({ id }: { id: string }) {
   const duracaoNavS = somaPassos || (rotaDaNav ? rotaDaNav.duracaoMin * 60 : linhaNav ? etaMin(linhaNav.total) * 60 : 0);
   // Prévia: cinco vezes a velocidade média da rota, entre 12 e 35 m/s (dá para ver a rota toda em um ou dois minutos).
   const velocidadePrevia = linhaNav && duracaoNavS > 0 ? Math.min(35, Math.max(12, (linhaNav.total / duracaoNavS) * 5)) : 20;
-  const progresso = useProgresso(modo, linhaNav, origem, velocidadePrevia, (pos: Coord) => {
+  // Só navega com uma rota para seguir; sem ela (sem localização nem rota), fica a visão geral, com saída.
+  const navegando = modo != null && linhaNav != null ? modo : null;
+  const progresso = useProgresso(navegando, linhaNav, origem, velocidadePrevia, (pos: Coord) => {
     if (!online || recalculando || !destino) return;
     setRecalculando(true);
     void rotaOsrm({ lat: pos[1], lng: pos[0] }, destino)
       .then((r) => r && setRotaNav(r))
       .finally(() => setRecalculando(false));
   });
+  useTelaAcesa(navegando != null);
   // O trecho já feito some, com uma folga de 40 m atrás da seta (ela chega a cada posição em 1 s).
   const restante = useMemo(
     () => (linhaNav && progresso ? trecho(linhaNav, Math.max(0, progresso.percorridoM - 40)) : null),
@@ -178,7 +182,7 @@ export function Rota({ id }: { id: string }) {
   };
   const encerrar = () => (modoNoHistorico() ? history.back() : setModo(null));
   const guia =
-    modo && progresso && linhaNav
+    navegando && progresso && linhaNav
       ? calcularGuia(progresso, linhaNav, passosNav, marcos, duracaoNavS, destino, ICONE_MANOBRA)
       : null;
   const passos = rota.data?.passos ?? [];
@@ -188,23 +192,23 @@ export function Rota({ id }: { id: string }) {
   const minutos = rota.data?.duracaoMin ?? (distancia != null ? etaMin(distancia) : null);
 
   return (
-    <div className="tela tela--rota" data-navegando={modo ? 'true' : undefined}>
+    <div className="tela tela--rota" data-navegando={navegando ? 'true' : undefined}>
       <div className="rota-mapa">
         <Suspense fallback={<div className="mapa-base mapa-base--carregando" />}>
           <MapaBase
             ref={controle}
             inicio={destino}
-            usuario={modo ? null : origem}
+            usuario={navegando ? null : origem}
             postos={pino}
             selecionadoId={p.id}
-            rota={modo ? restante : linha}
+            rota={navegando ? restante : linha}
             raio={null}
             margens={MARGENS}
-            enquadrarComUsuario={!modo}
+            enquadrarComUsuario={!navegando}
             enquadrarPostos={false}
             enquadrarRota
             navegacao={
-              modo && progresso
+              navegando && progresso
                 ? { alvo: { lat: progresso.pos[1], lng: progresso.pos[0] }, rumo: progresso.rumo, margemBaixo: MARGEM_BAIXO_NAV }
                 : null
             }
@@ -362,10 +366,10 @@ export function Rota({ id }: { id: string }) {
         )}
       </footer>
 
-      {modo && guia && (
+      {navegando && guia && (
         <PainelNavegacao
           guia={guia}
-          modo={modo}
+          modo={navegando}
           nomePosto={p.nome}
           soltou={soltou}
           recalculando={recalculando}
