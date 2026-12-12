@@ -199,7 +199,9 @@ export function Detalhe({ id }: { id: string }) {
           <div className={`cartao posto-cartao${fotoGrande || !usuarioId ? ' posto-cartao--linha' : ''}`}>
             <p className="t-rotulo c-secundario">Preço</p>
             <p className="posto-cartao-valor">
-              <span className="t-botao numero">{p.precoKwh != null ? `${preco.format(p.precoKwh)}/kWh` : 'Não informado'}</span>
+              <span className="t-botao numero">
+                {p.precoKwh === 0 ? 'Grátis' : p.precoKwh != null ? `${preco.format(p.precoKwh)}/kWh` : 'Não informado'}
+              </span>
               <span className="t-apoio c-secundario">{p.precoKwh != null ? 'informado pela rede' : 'a rede não divulga'}</span>
             </p>
           </div>
