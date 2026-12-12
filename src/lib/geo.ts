@@ -10,8 +10,11 @@ export const CENTRO_ARACAJU: Ponto = { lat: -10.9472, lng: -37.0731 };
 
 /** "lat,lng" da URL (?centro= do mapa, ?perto= da busca); ausente ou fora do globo, nulo. */
 export function pontoDaUrl(valor: string | null): Ponto | null {
-  const [lat, lng] = (valor ?? '').split(',').map(Number);
-  return valor && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
+  const partes = (valor ?? '').split(',');
+  // Number('') é 0: sem esta conferência, ",45" viraria o ponto (0, 45).
+  if (partes.length !== 2 || partes.some((p) => p.trim() === '')) return null;
+  const [lat, lng] = partes.map(Number);
+  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
 }
 
 const CHAVE = 'mapere:posicao';

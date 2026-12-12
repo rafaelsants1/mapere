@@ -61,7 +61,10 @@ let ref;
 let pois;
 if (modo === '--api') {
   ref = await ocm('referencedata/');
-  pois = await ocm('poi/?countrycode=BR&maxresults=20000&compact=true&verbose=false');
+  // O Brasil tinha ~1.300 cadastros em 2026. Resposta cheia pode ter sido cortada: aí é preciso paginar por área.
+  const LIMITE = 5000;
+  pois = await ocm(`poi/?countrycode=BR&maxresults=${LIMITE}&compact=true&verbose=false`);
+  if (pois.length >= LIMITE) throw new Error(`o OCM devolveu ${pois.length} postos, o limite pedido: pode faltar posto`);
   writeFileSync(join(saida, 'ocm-bruto.json'), JSON.stringify(pois));
 } else {
   const dados = resto[0];
@@ -84,17 +87,15 @@ const municipioPorId = Object.fromEntries(
 // Cada município: seus anéis ([lng, lat]) e a caixa que os contém, para descartar rápido.
 const municipios = malha.features.map((f) => {
   const poligonos = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
-  const pontos = poligonos.flat(2);
-  return {
-    id: String(f.properties.codarea),
-    poligonos,
-    caixa: {
-      lngMin: Math.min(...pontos.map((p) => p[0])),
-      lngMax: Math.max(...pontos.map((p) => p[0])),
-      latMin: Math.min(...pontos.map((p) => p[1])),
-      latMax: Math.max(...pontos.map((p) => p[1])),
-    },
-  };
+  // Laço, e não Math.min(...): a malha detalhada tem municípios com vértices demais para virarem argumentos.
+  const caixa = { lngMin: Infinity, lngMax: -Infinity, latMin: Infinity, latMax: -Infinity };
+  for (const [lng, lat] of poligonos.flat(2)) {
+    caixa.lngMin = Math.min(caixa.lngMin, lng);
+    caixa.lngMax = Math.max(caixa.lngMax, lng);
+    caixa.latMin = Math.min(caixa.latMin, lat);
+    caixa.latMax = Math.max(caixa.latMax, lat);
+  }
+  return { id: String(f.properties.codarea), poligonos, caixa };
 });
 
 /** Ponto dentro do anel (raio cruzando as arestas). */
