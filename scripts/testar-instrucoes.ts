@@ -38,7 +38,7 @@ function passo(
 
 // ---------- exemplo real: rota de carro no OSRM (9 passos) ----------
 const caminhoExemplo =
-  process.env.EXEMPLO_OSRM ?? 'C:/Users/Rafael/AppData/Local/Temp/claude/s/884246916252/scratchpad/osrm-exemplo.json';
+  process.env.EXEMPLO_OSRM ?? new URL('./osrm-exemplo.json', import.meta.url);
 const exemplo = JSON.parse(readFileSync(caminhoExemplo, 'utf8'));
 const passosExemplo = passosDaRota(exemplo.routes[0].legs[0].steps);
 
