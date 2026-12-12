@@ -10,12 +10,15 @@ import { clienteQuery, limparDepoisDeRestaurar, opcoesPersistencia } from './dad
 import { ProvedorSessao } from './dados/sessao';
 import { ProvedorToast } from './ui/estrutura';
 import { iniciarTema } from './lib/tema';
+import { iniciarAbertura } from './lib/abertura';
 
 // PWA: registra o service worker (src/sw.ts). Quando sai versão nova, ela assume e a página recarrega.
 registerSW({ immediate: true });
 
 // Aparência guardada no aparelho (Perfil › Aparência), antes do primeiro desenho.
 iniciarTema();
+// A abertura (index.html) sai quando a primeira tela pede; esta é a garantia de que sai mesmo se nenhuma pedir.
+iniciarAbertura();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

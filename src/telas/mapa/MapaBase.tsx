@@ -10,6 +10,7 @@ import { distanciaM, type Ponto } from '../../lib/geo';
 import type { Posto } from '../../dados/postos';
 import { svgStatus } from '../../ui/caminhosStatus';
 import { estiloMapa } from './estiloMapa';
+import { aberturaNaTela, quandoAberturaSair } from '../../lib/abertura';
 
 // O Vite pré-empacota o maplibre e o caminho relativo do worker se perde: o endereço vai explícito.
 setWorkerUrl(urlDoWorker);
@@ -42,7 +43,8 @@ interface Props {
   margens: { topo: number; baixo: number };
   /** com a pessoa como referência, enquadra ela e o posto escolhido; sem isso, a câmera fica onde está */
   enquadrarComUsuario: boolean;
-  /** sem a posição da pessoa: ao chegar a lista, enquadra uma vez os postos mais perto do início */
+  /** sem posto escolhido: ao chegar a lista, enquadra a pessoa e os postos mais perto dela (sem a posição, os mais
+   *  perto do início); de novo quando a posição chega depois, se a pessoa ainda não mexeu no mapa */
   enquadrarPostos: boolean;
   aoSelecionar: (id: string) => void;
   aoMover?: (centro: Ponto) => void;
@@ -54,7 +56,20 @@ interface Props {
   navegacao?: Navegacao | null;
   /** na navegação, a pessoa arrastou ou deu zoom: a câmera parou de seguir */
   aoSoltarCamera?: () => void;
+  /** toque no mapa fora dos pinos */
+  aoTocarMapa?: () => void;
+  /** o estilo e os primeiros tiles carregaram */
+  aoCarregar?: () => void;
 }
+
+// Entrada do app: enquanto a abertura está na tela, a câmera fica um pouco mais longe e os pinos esperam;
+// quando ela sai, a câmera chega perto e os pinos caem um a um, do mais perto do centro para fora.
+const AFASTA_ENTRADA = 0.9;
+const PASSO_PINO_MS = 70;
+// O livre mais perto entra na primeira vista até esta distância (mais longe, a vista ficaria pequena demais).
+const LIVRE_NA_VISTA_M = 4000;
+const suaveEntrada = (t: number) => 1 - (1 - t) ** 4;
+const menosMovimento = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Câmera da navegação, como nos apps de mapa: perto, inclinada e com a seta no terço de baixo da tela.
 const ZOOM_NAV = 17.4;
@@ -175,6 +190,8 @@ export default function MapaBase({
   enquadrarRota = false,
   navegacao = null,
   aoSoltarCamera,
+  aoTocarMapa,
+  aoCarregar,
 }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
   const mapa = useRef<MapaML | null>(null);
@@ -182,13 +199,15 @@ export default function MapaBase({
   const voce = useRef<Marker | null>(null);
   const pronto = useRef(false);
   const ultimo = useRef({ rota, raio });
-  const chamadas = useRef({ aoSelecionar, aoMover, aoVerPostos, aoSoltarCamera });
+  const chamadas = useRef({ aoSelecionar, aoMover, aoVerPostos, aoSoltarCamera, aoTocarMapa, aoCarregar });
   const inicial = useRef(inicio);
   const usuarioAtual = useRef(usuario);
   const postosAtuais = useRef(postos);
   const esperaVista = useRef(0);
   // Enquadramentos automáticos: valem por mapa criado e não brigam com a câmera que a pessoa mexeu.
-  const enquadrouPostos = useRef(false);
+  const enquadrouPostos = useRef<'inicio' | 'pessoa' | null>(null);
+  // Mapa criado com a abertura na tela: a primeira vista entra animada.
+  const entrada = useRef(false);
   const enquadradoId = useRef<string | null>(null);
   const pessoaMexeu = useRef(false);
   // Navegação: a seta, onde ela está desenhada agora, o trecho que está andando e se a câmera a segue.
@@ -202,7 +221,7 @@ export default function MapaBase({
 
   useEffect(() => {
     ultimo.current = { rota, raio };
-    chamadas.current = { aoSelecionar, aoMover, aoVerPostos, aoSoltarCamera };
+    chamadas.current = { aoSelecionar, aoMover, aoVerPostos, aoSoltarCamera, aoTocarMapa, aoCarregar };
     usuarioAtual.current = usuario;
     postosAtuais.current = postos;
     nav.current = navegacao;
@@ -261,7 +280,8 @@ export default function MapaBase({
     if (!caixa.current) return;
     const c = inicial.current;
     // Mapa novo (no StrictMode o primeiro é desmontado e recriado): os enquadramentos valem de novo.
-    enquadrouPostos.current = false;
+    enquadrouPostos.current = null;
+    entrada.current = aberturaNaTela() && !menosMovimento();
     enquadradoId.current = null;
     pessoaMexeu.current = false;
     const m = new MapaML({
@@ -308,6 +328,12 @@ export default function MapaBase({
       // O crédito começa aberto no modo compacto e cobre os botões: fica só o "i".
       caixa.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
       conferirVista();
+      chamadas.current.aoCarregar?.();
+    });
+    // Toque no mapa: o clique num pino também chega aqui (os marcadores ficam dentro do mapa) e é ignorado.
+    m.on('click', (e) => {
+      if ((e.originalEvent.target as Element | null)?.closest('.maplibregl-marker')) return;
+      chamadas.current.aoTocarMapa?.();
     });
     // Na navegação, arrastar ou dar zoom solta a câmera da seta (o "Recentralizar" a prende de novo).
     const soltar = (e: MapLibreEvent<unknown>) => {
@@ -336,9 +362,20 @@ export default function MapaBase({
     };
   }, [conferirVista]);
 
-  // Margens: o centro útil fica entre a busca e a folha.
+  // Margens: o centro útil fica entre a busca e a folha. A folha que aparece ou some (ou muda de altura) não
+  // arrasta o mapa: com a câmera parada, o centro novo é o ponto que já está no meio da área útil nova.
   useEffect(() => {
-    mapa.current?.setPadding({ top: margens.topo, bottom: margens.baixo, left: 0, right: 0 });
+    const m = mapa.current;
+    if (!m) return;
+    const atual = m.getPadding();
+    if (atual.top === margens.topo && atual.bottom === margens.baixo) return;
+    const novo = { top: margens.topo, bottom: margens.baixo, left: 0, right: 0 };
+    if (m.isMoving() || nav.current) m.setPadding(novo);
+    else {
+      const caixaMapa = m.getContainer();
+      const centro = m.unproject([caixaMapa.clientWidth / 2, (novo.top + caixaMapa.clientHeight - novo.bottom) / 2]);
+      m.jumpTo({ center: centro, padding: novo });
+    }
     conferirVista();
   }, [margens.topo, margens.baixo, conferirVista]);
 
@@ -367,6 +404,7 @@ export default function MapaBase({
         chamadas.current.aoSelecionar(p.id);
       });
       desenharPino(el, p, sel);
+      if (entrada.current) el.classList.add('pino-espera');
       const marcador = new Marker({ element: el, anchor: 'bottom' }).setLngLat([p.lng, p.lat]).addTo(m);
       pinos.current.set(p.id, { marcador, chave });
     }
@@ -379,17 +417,59 @@ export default function MapaBase({
     conferirVista();
   }, [postos, selecionadoId, conferirVista]);
 
-  // Sem a posição da pessoa, o início (centro de Aracaju ou do bairro) pode não ter posto à vista:
-  // na primeira lista, enquadra os 3 postos mais perto dele, uma vez por mapa.
+  // Primeira vista sem posto escolhido: a pessoa, os 2 postos mais perto dela e o livre mais perto (o do aviso), se
+  // não estiver longe; sem a posição, os 3 mais perto do início (centro de Aracaju ou do bairro). Uma vez por mapa,
+  // e outra quando a posição chega depois.
+  const temPessoa = usuario != null;
   useEffect(() => {
     const m = mapa.current;
-    if (!m || !enquadrarPostos || enquadrouPostos.current || postos.length === 0) return;
-    enquadrouPostos.current = true;
-    const c = inicial.current;
-    const perto = [...postos].sort((a, b) => distanciaM(c, a) - distanciaM(c, b)).slice(0, 3);
-    enquadrar(m, perto, 15, 0);
+    if (!m || !enquadrarPostos || postos.length === 0) return;
+    const u = usuarioAtual.current;
+    const fase = u ? 'pessoa' : 'inicio';
+    if (enquadrouPostos.current === 'pessoa' || enquadrouPostos.current === fase) return;
+    if (enquadrouPostos.current === 'inicio' && pessoaMexeu.current) return;
+    const primeira = enquadrouPostos.current === null;
+    enquadrouPostos.current = fase;
+    const c = u ?? inicial.current;
+    const ordem = [...postos].sort((a, b) => distanciaM(c, a) - distanciaM(c, b));
+    const perto = ordem.slice(0, u ? 2 : 3);
+    const livre = u ? ordem.find((p) => p.status === 'livre') : undefined;
+    if (livre && !perto.includes(livre) && distanciaM(c, livre) <= LIVRE_NA_VISTA_M) perto.push(livre);
+    enquadrar(m, u ? [u, ...perto] : perto, 15, primeira ? 0 : 700);
+    if (primeira && entrada.current) {
+      // Por baixo da abertura a câmera fica mais longe; quando ela sai, chega perto.
+      const alvo = { center: m.getCenter(), zoom: m.getZoom() };
+      m.jumpTo({ zoom: alvo.zoom - AFASTA_ENTRADA });
+      quandoAberturaSair().then(() => {
+        if (mapa.current === m && !pessoaMexeu.current) m.easeTo({ ...alvo, duration: 1300, easing: suaveEntrada });
+      });
+    }
     conferirVista();
-  }, [enquadrarPostos, postos, conferirVista]);
+  }, [enquadrarPostos, postos, temPessoa, conferirVista]);
+
+  // Os pinos que chegaram com a abertura na tela esperam escondidos e caem quando ela sai, do centro para fora.
+  useEffect(() => {
+    const m = mapa.current;
+    if (!m || !entrada.current || postos.length === 0) return;
+    entrada.current = false;
+    quandoAberturaSair().then(() => {
+      if (mapa.current !== m) return;
+      const c = m.getCenter();
+      const centro = { lat: c.lat, lng: c.lng };
+      const espera = [...pinos.current.values()]
+        .map(({ marcador }) => {
+          const { lat, lng } = marcador.getLngLat();
+          return { el: marcador.getElement(), d: distanciaM(centro, { lat, lng }) };
+        })
+        .filter(({ el }) => el.classList.contains('pino-espera'))
+        .sort((a, b) => a.d - b.d);
+      espera.forEach(({ el }, i) => {
+        el.style.setProperty('--atraso', `${Math.min(i, 12) * PASSO_PINO_MS + 260}ms`);
+        el.classList.replace('pino-espera', 'pino-entra');
+      });
+      window.setTimeout(() => espera.forEach(({ el }) => el.classList.remove('pino-entra')), 2000);
+    });
+  }, [postos]);
 
   // Você está aqui.
   useEffect(() => {
@@ -425,6 +505,8 @@ export default function MapaBase({
     if (enquadradoId.current === selecionadoId && pessoaMexeu.current) return;
     enquadradoId.current = selecionadoId;
     pessoaMexeu.current = false;
+    // Depois de enquadrar um posto escolhido, o enquadramento automático da primeira vista não volta.
+    enquadrouPostos.current = 'pessoa';
     enquadrar(m, [u, { lat: alvoLat, lng: alvoLng }], 16, 600);
   }, [selecionadoId, alvoLat, alvoLng, temUsuario, enquadrarComUsuario, margens.topo, margens.baixo]);
 

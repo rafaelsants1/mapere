@@ -23,8 +23,124 @@
     <link rel="preload" href="/fonts/bricolage-grotesque-800.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin />
     <title>Mapere · Demo</title>
+    <link rel="preload" href="/fonts/bricolage-grotesque-800.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- Abertura: a marca anima enquanto o app carrega; src/lib/abertura.ts tira quando a primeira tela fica pronta. -->
+    <style>
+      @font-face {
+        font-family: 'Bricolage Abertura';
+        src: url('/fonts/bricolage-grotesque-800.woff2') format('woff2');
+        font-weight: 800;
+        font-display: block;
+      }
+      #abertura {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483000;
+        display: grid;
+        place-items: center;
+        background: #17110e;
+        transition: opacity 420ms cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .abertura-marca {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 18px;
+        transition:
+          transform 420ms cubic-bezier(0.4, 0, 0.2, 1),
+          opacity 260ms ease;
+      }
+      .abertura-marca svg {
+        overflow: visible;
+      }
+      .abertura-marca svg * {
+        transform-box: fill-box;
+        transform-origin: center;
+      }
+      .abertura-m {
+        animation: abertura-sobe 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+      }
+      .abertura-ponto {
+        animation: abertura-cai 560ms cubic-bezier(0.34, 1.56, 0.64, 1) 300ms both;
+      }
+      .abertura-onda {
+        opacity: 0;
+        animation: abertura-onda 1100ms cubic-bezier(0, 0, 0.2, 1) 820ms infinite;
+      }
+      .abertura-nome {
+        color: #f3ede2;
+        font:
+          800 30px/1 'Bricolage Abertura',
+          system-ui,
+          sans-serif;
+        letter-spacing: -0.02em;
+        animation: abertura-sobe 520ms cubic-bezier(0.2, 0.7, 0.2, 1) 420ms both;
+      }
+      #abertura.abertura--sai {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #abertura.abertura--sai .abertura-marca {
+        opacity: 0;
+        transform: scale(1.14);
+      }
+      @keyframes abertura-sobe {
+        from {
+          opacity: 0;
+          transform: translateY(14px) scale(0.92);
+        }
+      }
+      @keyframes abertura-cai {
+        from {
+          opacity: 0;
+          transform: translateY(-34px) scale(0.6);
+        }
+      }
+      @keyframes abertura-onda {
+        from {
+          opacity: 0.9;
+          transform: scale(1);
+        }
+        to {
+          opacity: 0;
+          transform: scale(3.4);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .abertura-m,
+        .abertura-ponto,
+        .abertura-nome {
+          animation: abertura-aparece 240ms ease both;
+        }
+        .abertura-onda {
+          display: none;
+        }
+        #abertura.abertura--sai .abertura-marca {
+          transform: none;
+        }
+        @keyframes abertura-aparece {
+          from {
+            opacity: 0;
+          }
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="abertura" aria-hidden="true">
+      <div class="abertura-marca">
+        <svg width="104" height="100" viewBox="0 0 50 48">
+          <path
+            class="abertura-m"
+            fill="#F3EDE2"
+            d="M4 34V8h10.5L22 20l7.5-12H40v26c0 3.31-2.69 6-6 6h-3.5V21l-7.3 12h-2.4l-7.3-12v19H10c-3.31 0-6-2.69-6-6Z"
+          />
+          <circle class="abertura-onda" cx="44.5" cy="18" r="3.8" fill="none" stroke="#F0641E" stroke-width="1.1" />
+          <circle class="abertura-ponto" cx="44.5" cy="18" r="3.8" fill="#F0641E" />
+        </svg>
+        <span class="abertura-nome">Mapere</span>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

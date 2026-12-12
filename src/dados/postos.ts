@@ -1,6 +1,6 @@
 // Postos perto de um ponto (RPC postos_proximos, pública) e os filtros do mapa (telas 01, 06, 15, 21).
 import { useSyncExternalStore } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { statusDe, type Status } from '../lib/status';
 import type { Ponto } from '../lib/geo';
@@ -40,6 +40,9 @@ export function usePostosProximos(centro: Ponto | null, raioKm = RAIO_KM) {
   return useQuery({
     queryKey: ['postos', lat, lng, raioKm],
     enabled: lat != null && lng != null,
+    // Arrastar o mapa para longe ou o GPS andar ~110 m muda a chave: enquanto a lista nova não chega, fica a de
+    // antes. Sem isso os pinos e a rota sumiam e a folha voltava para "Procurando postos" (o mapa piscava).
+    placeholderData: keepPreviousData,
     meta: { guardar: true },
     refetchInterval: 60_000,
     queryFn: async (): Promise<Posto[]> => {

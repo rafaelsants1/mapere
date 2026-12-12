@@ -22,6 +22,7 @@ export function FolhaInferior({
   rotulo,
   resumo,
   abrir = 0,
+  ausente = false,
   aoMudarAltura,
   className = '',
 }: {
@@ -31,6 +32,8 @@ export function FolhaInferior({
   resumo?: string;
   /** muda a cada pedido de mostrar a folha (toque num pino): escondida, ela volta aberta */
   abrir?: number;
+  /** sem nada para mostrar (nenhum posto escolhido): sai toda da tela, sem a pílula; no painel largo fica */
+  ausente?: boolean;
   /** altura visível acima da borda de baixo da tela, para o mapa e os botões se ajustarem */
   aoMudarAltura?: (visivel: number) => void;
   className?: string;
@@ -49,11 +52,13 @@ export function FolhaInferior({
     if (estado === 'escondida') setEstadoLocal('aberta');
   }
   const painel = useMedia('(min-width: 720px)');
-  const y = useMotionValue(0);
+  // Montada já ausente, começa fora da tela (sem subir e descer na primeira pintura).
+  const y = useMotionValue(ausente ? window.innerHeight : 0);
   const curso = Math.max(0, altura - VISIVEL_RECOLHIDA);
   const atual: Estado = painel ? 'aberta' : estado;
   const escondida = atual === 'escondida';
-  const alvo = atual === 'recolhida' ? curso : escondida ? altura + SOBRA_SOMBRA : 0;
+  const fora = ausente && !painel;
+  const alvo = fora || escondida ? altura + SOBRA_SOMBRA : atual === 'recolhida' ? curso : 0;
   const antes = useRef<Estado>(estado === 'escondida' ? 'recolhida' : estado);
 
   const setEstado = (novo: Estado) => {
@@ -92,8 +97,8 @@ export function FolhaInferior({
   }, [alvo, y]);
 
   useEffect(() => {
-    aoMudarAltura?.(painel ? 0 : escondida ? reserva : altura - alvo);
-  }, [altura, alvo, painel, escondida, reserva, aoMudarAltura]);
+    aoMudarAltura?.(painel || fora ? 0 : escondida ? reserva : altura - alvo);
+  }, [altura, alvo, painel, fora, escondida, reserva, aoMudarAltura]);
 
   const esconder = () => {
     setEstado('escondida');
@@ -110,12 +115,13 @@ export function FolhaInferior({
         ref={ref}
         className={`folha${painel ? '' : ' folha--escondivel'} ${className}`}
         aria-label={rotulo}
-        aria-hidden={escondida || undefined}
-        inert={escondida}
+        aria-hidden={escondida || fora || undefined}
+        inert={escondida || fora}
         data-recolhida={atual === 'recolhida'}
         data-escondida={escondida}
+        data-ausente={fora}
         style={{ y }}
-        drag={painel ? false : 'y'}
+        drag={painel || fora ? false : 'y'}
         dragConstraints={{ top: 0, bottom: altura + SOBRA_SOMBRA }}
         dragElastic={0.06}
         dragMomentum={false}
@@ -153,9 +159,9 @@ export function FolhaInferior({
           ref={pilula}
           type="button"
           className="folha-pilula"
-          data-visivel={escondida}
-          inert={!escondida}
-          aria-hidden={!escondida || undefined}
+          data-visivel={escondida && !fora}
+          inert={!escondida || fora}
+          aria-hidden={!escondida || fora || undefined}
           aria-label={`Mostrar o painel: ${resumo ?? rotulo}`}
           onClick={mostrar}
         >

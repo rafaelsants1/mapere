@@ -1,5 +1,7 @@
 // Tela 01 · Mapa, com os estados 25 (sem localização), 20 (sem conexão) e 21 (nenhum posto).
-import { Suspense, useCallback, useMemo, useRef, useState } from 'react';
+// Abre sem posto escolhido: a folha só sobe com um posto tocado (ou um estado a avisar), e o posto livre mais perto
+// aparece num aviso que some sozinho.
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { MapaBase } from './mapaPreguicoso';
 import { useLocation, useSearch } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
@@ -23,7 +25,8 @@ import { NavegacaoInferior } from '../../ui/estrutura';
 import { FolhaInferior } from '../../ui/FolhaInferior';
 import { useSessao } from '../../dados/contextoSessao';
 import { useVeiculo } from '../../dados/veiculo';
-import { useLocalizacao, useOnline } from '../../dados/ambiente';
+import { useLocalizacao, useMedia, useOnline } from '../../dados/ambiente';
+import { fecharAbertura, quandoAberturaSair } from '../../lib/abertura';
 import {
   FILTROS_LIMPOS,
   FILTROS_PADRAO,
@@ -38,10 +41,20 @@ import {
 import { usePreCarregarPosto } from '../../dados/posto';
 import type { ControleMapa } from './MapaBase';
 import { ChipsRapidos } from './ChipsRapidos';
+import { AvisoPosto, DURACAO_AVISO_MS } from './AvisoPosto';
 import './mapa.css';
 
 // Margens do mapa: abaixo da busca e dos chips (o centro útil fica entre eles e a folha).
 const TOPO_MAPA = 172;
+// Espaço que o aviso do posto livre ocupa acima da navegação (o mapa enquadra os postos fora dele).
+const ALTURA_AVISO = 96;
+// Depois que a abertura sai, o aviso espera os pinos caírem.
+const ESPERA_AVISO_MS = 900;
+
+// O aviso do posto livre sai uma vez por abertura do app, na primeira visita ao mapa.
+let avisoFeito = false;
+// O posto escolhido volta igual ao sair do mapa e voltar (detalhe do posto, rota, filtros, outra aba).
+let escolhaGuardada: { id: string | null; fechado: boolean } = { id: null, fechado: true };
 
 function lerCentroDaUrl(valor: string | null): Ponto | null {
   const [lat, lng] = (valor ?? '').split(',').map(Number);
@@ -68,14 +81,26 @@ export function Mapa() {
   const centroEscolhido = centroArrastado ?? centroUrl;
   const centroConsulta = centroEscolhido ?? local.pos ?? CENTRO_ARACAJU;
   const postos = usePostosProximos(centroConsulta);
-  const [escolhido, setEscolhido] = useState<string | null>(postoUrl);
-  const [folha, setFolha] = useState(320);
+  const [escolhido, setEscolhido] = useState<string | null>(() => postoUrl ?? escolhaGuardada.id);
+  // Tocar no mapa fora dos pinos fecha o posto: a folha desce com ele e o pino perde o destaque.
+  const [fechado, setFechado] = useState(() => (postoUrl ? false : escolhaGuardada.fechado));
+  useEffect(() => {
+    escolhaGuardada = { id: escolhido, fechado };
+  }, [escolhido, fechado]);
+  const [folha, setFolha] = useState(0);
   // Muda a cada toque num pino: a folha, se estiver fora da tela, volta. O "Ver no mapa" (?posto=) já abre com ela.
   const [abrirFolha, setAbrirFolha] = useState(postoUrl ? 1 : 0);
+  const [aviso, setAviso] = useState<'esperando' | 'visivel' | 'feito'>(() =>
+    avisoFeito || postoUrl || centroUrl ? 'feito' : 'esperando',
+  );
   const aoSelecionar = useCallback((id: string) => {
     setEscolhido(id);
+    setFechado(false);
     setAbrirFolha((n) => n + 1);
+    setAviso('feito');
   }, []);
+  const aoTocarMapa = useCallback(() => setFechado(true), []);
+  const painel = useMedia('(min-width: 720px)');
   // Se algum pino cabe na área útil do mapa; o MapaBase avisa a cada movimento da câmera.
   const [postoAVista, setPostoAVista] = useState(true);
 
@@ -98,11 +123,14 @@ export function Mapa() {
   const semLocal = !local.pos && !centroEscolhido;
   // Um filtro pode esconder o posto que a pessoa tocou: aí ele deixa de valer como escolhido.
   const escolhidoVisivel = escolhido && visiveis.some((p) => p.id === escolhido) ? escolhido : null;
-  const selecionado: Posto | null = visiveis.find((p) => p.id === escolhidoVisivel) ?? (semLocal ? null : (visiveis[0] ?? null));
+  // Só o posto que a pessoa tocou (ou o do "Ver no mapa"); o mais perto não vem mais escolhido.
+  const selecionado: Posto | null = visiveis.find((p) => p.id === escolhidoVisivel) ?? null;
+  // Sem rede, a folha avisa e o mapa não destaca posto nem rota (o status pode ter mudado).
+  const mostrandoPosto = selecionado != null && online && !fechado;
 
   const rota = useQuery({
     queryKey: ['rota', local.pos?.lat.toFixed(4), local.pos?.lng.toFixed(4), selecionado?.id],
-    enabled: Boolean(local.pos && selecionado && online),
+    enabled: Boolean(local.pos && mostrandoPosto),
     staleTime: 5 * 60_000,
     gcTime: 10 * 60_000,
     queryFn: ({ signal }) => rotaOsrm(local.pos!, selecionado!, signal),
@@ -125,20 +153,32 @@ export function Mapa() {
   const escondidos =
     Number(filtros.potencia !== 'qualquer') + Number(Array.isArray(filtros.plugues) && filtros.plugues.length > 0);
 
-  // Sem rede, a folha avisa e o mapa não destaca posto nem rota (o status pode ter mudado).
-  const mostrandoPosto = selecionado != null && online && (escolhidoVisivel != null || !semLocal);
   usePreCarregarPosto(mostrandoPosto ? selecionado.id : null);
+  // Estados que pedem a folha mesmo sem posto escolhido.
+  const estadoDaFolha = !online
+    ? 'offline'
+    : semLocal
+      ? 'sem-local'
+      : postos.isError && !carregou
+        ? 'erro'
+        : vazio
+          ? 'vazio'
+          : null;
+  const temFolha = mostrandoPosto || estadoDaFolha != null;
   let conteudo;
-  let rotuloFolha = 'Posto mais próximo';
-  if (mostrandoPosto) {
+  let rotuloFolha = 'Posto escolhido';
+  // O posto fechado continua na folha enquanto ela desce.
+  if (selecionado && online && (mostrandoPosto || estadoDaFolha == null)) {
     const dist = rota.data?.distanciaM ?? selecionado.distanciaM;
     const tempo = rota.data?.duracaoMin ?? etaMin(selecionado.distanciaM);
     const rotulo =
-      escolhidoVisivel && (escolhidoVisivel !== visiveis[0]?.id || escolhidoVisivel === postoUrl)
+      selecionado.id !== visiveis[0]?.id || selecionado.id === postoUrl
         ? 'Posto escolhido'
         : centroEscolhido
           ? 'Mais perto desta área'
-          : 'Mais próximo de você';
+          : local.pos
+            ? 'Mais próximo de você'
+            : 'Posto escolhido';
     rotuloFolha = rotulo;
     conteudo = (
       <div className="folha-posto">
@@ -267,16 +307,82 @@ export function Mapa() {
         </div>
       </div>
     );
-  } else {
+  } else if (!carregou) {
     conteudo = (
       <div className="folha-estado" aria-busy="true">
         <p className="t-corpo c-secundario">Procurando postos perto de você…</p>
       </div>
     );
+  } else {
+    // Sem posto escolhido: no celular a folha fica fora da tela; no painel largo, a coluna convida a tocar num pino.
+    rotuloFolha = 'Postos';
+    conteudo = (
+      <div className="folha-estado">
+        <h2 className="t-titulo-medio">Escolha um posto no mapa</h2>
+        <div className="folha-extra">
+          <p className="t-corpo c-secundario">Toque num pino para ver o status, a distância e a rota até ele.</p>
+        </div>
+      </div>
+    );
   }
 
+  // Aviso do posto livre mais perto: na primeira abertura do mapa, com a lista e a posição da pessoa.
+  // A lista já vem em ordem de distância da pessoa (sem centro escolhido, a consulta é feita onde ela está).
+  const sugerido = visiveis.find((p) => p.status === 'livre') ?? visiveis.find((p) => p.status !== 'defeito') ?? null;
+  const podeAvisar = online && carregou && local.pos != null && !centroEscolhido && sugerido != null && !temFolha;
+  useEffect(() => {
+    if (aviso !== 'esperando' || !podeAvisar) return;
+    let ativo = true;
+    let espera = 0;
+    quandoAberturaSair().then(() => {
+      if (ativo) espera = window.setTimeout(() => setAviso('visivel'), ESPERA_AVISO_MS);
+    });
+    return () => {
+      ativo = false;
+      window.clearTimeout(espera);
+    };
+  }, [aviso, podeAvisar]);
+  useEffect(() => {
+    if (aviso === 'visivel') avisoFeito = true;
+    if (aviso !== 'visivel') return;
+    const t = window.setTimeout(() => setAviso('feito'), DURACAO_AVISO_MS);
+    return () => window.clearTimeout(t);
+  }, [aviso]);
+  // Voltar ao mapa depois (outra aba, detalhe do posto) não mostra o aviso de novo.
+  useEffect(
+    () => () => {
+      avisoFeito = true;
+    },
+    [],
+  );
+  const avisoNaTela = aviso === 'visivel' && podeAvisar;
+
+  // A abertura sai quando o mapa desenhou e os postos chegaram (ou há um estado a mostrar no lugar deles).
+  const [mapaPronto, setMapaPronto] = useState(false);
+  const aoCarregarMapa = useCallback(() => setMapaPronto(true), []);
+  const primeiraTela = mapaPronto && (carregou || estadoDaFolha != null);
+  useEffect(() => {
+    if (primeiraTela) fecharAbertura();
+  }, [primeiraTela]);
+
+  // Sem folha, o mapa usa a tela até a navegação (e o espaço do aviso, enquanto ele pode aparecer).
+  const areaAviso = useRef<HTMLDivElement>(null);
+  const [reservaNav, setReservaNav] = useState(0);
+  useLayoutEffect(() => {
+    const el = areaAviso.current;
+    const tela = el?.offsetParent as HTMLElement | null;
+    if (!el || !tela) return;
+    const medir = () => setReservaNav(Math.max(0, tela.clientHeight - el.offsetTop - el.offsetHeight));
+    const ro = new ResizeObserver(medir);
+    ro.observe(tela);
+    medir();
+    return () => ro.disconnect();
+  }, []);
+  const reservaAviso = (aviso === 'esperando' && podeAvisar) || avisoNaTela ? ALTURA_AVISO : 0;
+  const baixo = temFolha && !painel ? folha : reservaNav + reservaAviso;
+
   return (
-    <div className={`mapa-tela${online ? '' : ' mapa-tela--offline'}`} style={{ '--folha': `${folha}px` } as React.CSSProperties}>
+    <div className={`mapa-tela${online ? '' : ' mapa-tela--offline'}`} style={{ '--folha': `${baixo}px` } as React.CSSProperties}>
       <Suspense fallback={<div className="mapa-base mapa-base--carregando" />}>
         <MapaBase
           ref={controle}
@@ -286,12 +392,14 @@ export function Mapa() {
           selecionadoId={mostrandoPosto ? selecionado.id : null}
           rota={mostrandoPosto ? (rota.data?.linha ?? null) : null}
           raio={raio}
-          margens={{ topo: TOPO_MAPA, baixo: folha }}
+          margens={{ topo: TOPO_MAPA, baixo }}
           enquadrarComUsuario={!centroEscolhido}
-          enquadrarPostos={semLocal}
+          enquadrarPostos={!centroEscolhido && !postoUrl && !mostrandoPosto}
           aoSelecionar={aoSelecionar}
           aoMover={aoMover}
           aoVerPostos={setPostoAVista}
+          aoTocarMapa={aoTocarMapa}
+          aoCarregar={aoCarregarMapa}
         />
       </Suspense>
 
@@ -353,7 +461,6 @@ export function Mapa() {
             onClick={() => {
               if (local.pos) {
                 setCentroArrastado(null);
-                setEscolhido(null);
                 if (centroUrl || postoUrl) navegar('/', { replace: true });
                 controle.current?.centrar(local.pos, 15);
               } else local.pedir();
@@ -366,10 +473,15 @@ export function Mapa() {
         rotulo={rotuloFolha}
         resumo={mostrandoPosto ? selecionado.nome : undefined}
         abrir={abrirFolha}
+        ausente={!temFolha}
         aoMudarAltura={setFolha}
       >
         {conteudo}
       </FolhaInferior>
+
+      <div ref={areaAviso} className="aviso-posto-lugar">
+        <AvisoPosto posto={sugerido} visivel={avisoNaTela} aoAbrir={aoSelecionar} aoFechar={() => setAviso('feito')} />
+      </div>
 
       <NavegacaoInferior ativa="mapa" semFundo />
     </div>

@@ -2,6 +2,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Redirect, Route, Switch, useLocation } from 'wouter';
 import { configOk } from './lib/supabase';
+import { fecharAbertura } from './lib/abertura';
 import { sincronizarPush } from './lib/push';
 import { estaExplorando, useSessao } from './dados/contextoSessao';
 import { BoasVindas, Carregando } from './telas/acesso/Inicio';
@@ -56,6 +57,11 @@ export default function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [local]);
+
+  // A abertura sai quando a sessão está pronta; o mapa (/) a tira ele mesmo, quando os postos chegam.
+  useEffect(() => {
+    if (!configOk || (!iniciando && local !== '/')) fecharAbertura();
+  }, [iniciando, local]);
 
   // Link de "Esqueci minha senha": o Supabase abre a sessão de recuperação e a tela pede a senha nova.
   useEffect(() => {
