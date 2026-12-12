@@ -443,7 +443,7 @@
 .manual-corpo {
   --gap: 16px;
 }
-.busca-campo {
+.modelo-busca {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -454,10 +454,10 @@
   background: var(--c-noite);
   transition: border-color 160ms ease;
 }
-.busca-campo:focus-within {
+.modelo-busca:focus-within {
   box-shadow: 0 0 0 3px rgb(240 100 30 / 0.45);
 }
-.busca-campo input {
+.modelo-busca input {
   flex: 1;
   min-width: 0;
   height: 50px;
@@ -466,10 +466,10 @@
   font: var(--tx-corpo);
   outline: none;
 }
-.busca-campo input:focus-visible {
+.modelo-busca input:focus-visible {
   box-shadow: none;
 }
-.busca-campo input::placeholder {
+.modelo-busca input::placeholder {
   color: var(--c-secundario);
 }
 .lista-modelos-grupo legend {

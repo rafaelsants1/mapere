@@ -2,7 +2,7 @@
 import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react';
 import { useLocation, useSearch } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, LocateFixed, Plus, RefreshCw, Search, SlidersHorizontal, Users, WifiOff } from 'lucide-react';
+import { ArrowRight, LocateFixed, MapPinOff, Plus, RefreshCw, Search, SlidersHorizontal, Users, WifiOff } from 'lucide-react';
 import { CENTRO_ARACAJU, distanciaM, etaMin, formatarDistancia, formatarEta, type Ponto } from '../../lib/geo';
 import { rotaOsrm } from '../../lib/rotaOsrm';
 import { confirmadoPor, tempoRelativo } from '../../lib/status';
@@ -59,6 +59,8 @@ export function Mapa() {
   const postos = usePostosProximos(centroConsulta);
   const [escolhido, setEscolhido] = useState<string | null>(postoUrl);
   const [folha, setFolha] = useState(320);
+  // Se algum pino cabe na área útil do mapa; o MapaBase avisa a cada movimento da câmera.
+  const [postoAVista, setPostoAVista] = useState(true);
 
   // Ordem pela proximidade do centro da consulta; a distância exibida é a partir da pessoa, quando se sabe onde ela está.
   const latC = centroConsulta.lat;
@@ -257,8 +259,10 @@ export function Mapa() {
           raio={raio}
           margens={{ topo: TOPO_MAPA, baixo: folha }}
           enquadrarComUsuario={!centroEscolhido}
+          enquadrarPostos={semLocal}
           aoSelecionar={setEscolhido}
           aoMover={aoMover}
+          aoVerPostos={setPostoAVista}
         />
       </Suspense>
 
@@ -297,6 +301,16 @@ export function Mapa() {
             kwDoCarro={veiculo.data?.potenciaKw ?? null}
             temConta={Boolean(usuarioId)}
           />
+        )}
+        {/* Há postos na área buscada, mas nenhum cabe na vista (mapa arrastado ou longe deles). */}
+        {online && !vazio && visiveis.length > 0 && !postoAVista && (
+          <p className="mapa-aviso mapa-aviso--vista t-corpo-forte" role="status">
+            <MapPinOff size={18} aria-hidden="true" />
+            <span className="mapa-aviso-texto">Nenhum posto à vista</span>
+            <button type="button" className="link-brasa mapa-aviso-acao" onClick={() => controle.current?.mostrarMaisPerto()}>
+              Ver o mais perto
+            </button>
+          </p>
         )}
       </header>
 

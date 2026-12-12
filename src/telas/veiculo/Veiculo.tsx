@@ -304,7 +304,7 @@ export function EscolherModelo({ usuarioId }: { usuarioId: string }) {
           </select>
         </label>
 
-        <div className="busca-campo">
+        <div className="modelo-busca">
           <Search size={18} aria-hidden="true" />
           <input
             type="search"

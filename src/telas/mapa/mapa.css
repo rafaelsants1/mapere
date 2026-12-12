@@ -138,6 +138,23 @@
 .mapa-aviso svg {
   flex: none;
 }
+/* Nenhum posto à vista: um pouco menos de respiro para texto e ação caberem numa linha em 390 px. */
+.mapa-aviso--vista {
+  gap: 8px;
+  padding-inline: 14px;
+}
+.mapa-aviso-texto {
+  flex: 1;
+  text-wrap: balance;
+}
+/* No creme, a brasa de texto (a brasa pura não tem contraste); a área de toque chega a 44 px. */
+.mapa-aviso .mapa-aviso-acao {
+  flex: none;
+  min-height: 44px;
+  margin: -10px -8px;
+  padding: 0 8px;
+  color: var(--brasa-texto);
+}
 
 /* ---------- Botões do mapa (aproximar, minha localização) ---------- */
 .mapa-controles {
@@ -156,7 +173,7 @@
 
 /* ---------- Pinos e posição ---------- */
 .pino-mapa {
-  position: relative;
+  /* Sem position aqui: quem posiciona é a classe do marcador do maplibre (absoluta, com a âncora). */
   padding: 0;
   border: 0;
   background: none;
