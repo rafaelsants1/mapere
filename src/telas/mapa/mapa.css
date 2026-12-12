@@ -441,6 +441,17 @@
 [data-tema='claro'] .mapa-tela .folha-alca span {
   background: var(--c-secundario);
 }
+[data-tema='claro'] .mapa-tela .folha-esconder {
+  background: rgb(23 17 14 / 0.08);
+}
+[data-tema='claro'] .mapa-tela .folha-pilula {
+  border-color: rgb(23 17 14 / 0.1);
+  background: color-mix(in srgb, var(--c-creme-claro) 80%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.6),
+    0 8px 24px rgb(23 17 14 / 0.18);
+  color: var(--c-noite);
+}
 [data-tema='claro'] .mapa-tela .folha .botao--secundario {
   border-color: var(--c-noite);
   background: transparent;

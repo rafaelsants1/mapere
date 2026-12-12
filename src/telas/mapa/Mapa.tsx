@@ -70,6 +70,12 @@ export function Mapa() {
   const postos = usePostosProximos(centroConsulta);
   const [escolhido, setEscolhido] = useState<string | null>(postoUrl);
   const [folha, setFolha] = useState(320);
+  // Muda a cada toque num pino: a folha, se estiver fora da tela, volta. O "Ver no mapa" (?posto=) já abre com ela.
+  const [abrirFolha, setAbrirFolha] = useState(postoUrl ? 1 : 0);
+  const aoSelecionar = useCallback((id: string) => {
+    setEscolhido(id);
+    setAbrirFolha((n) => n + 1);
+  }, []);
   // Se algum pino cabe na área útil do mapa; o MapaBase avisa a cada movimento da câmera.
   const [postoAVista, setPostoAVista] = useState(true);
 
@@ -283,7 +289,7 @@ export function Mapa() {
           margens={{ topo: TOPO_MAPA, baixo: folha }}
           enquadrarComUsuario={!centroEscolhido}
           enquadrarPostos={semLocal}
-          aoSelecionar={setEscolhido}
+          aoSelecionar={aoSelecionar}
           aoMover={aoMover}
           aoVerPostos={setPostoAVista}
         />
@@ -356,7 +362,12 @@ export function Mapa() {
         </div>
       )}
 
-      <FolhaInferior rotulo={rotuloFolha} aoMudarAltura={setFolha}>
+      <FolhaInferior
+        rotulo={rotuloFolha}
+        resumo={mostrandoPosto ? selecionado.nome : undefined}
+        abrir={abrirFolha}
+        aoMudarAltura={setFolha}
+      >
         {conteudo}
       </FolhaInferior>
 

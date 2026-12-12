@@ -587,3 +587,75 @@
   visibility: hidden;
   opacity: 0;
 }
+/* Tira a folha da tela, para ver o mapa inteiro (só no celular; a pílula de baixo traz de volta). */
+.folha-esconder {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--c-contorno-fraco);
+  color: var(--c-secundario);
+  cursor: pointer;
+  transition: scale 200ms var(--mola);
+}
+/* Área de toque de 44 px. */
+.folha-esconder::after {
+  position: absolute;
+  inset: -6px;
+  content: '';
+}
+.folha-esconder:active {
+  scale: 0.9;
+}
+.folha--escondivel :is(.folha-posto, .folha-estado) > :first-child {
+  padding-right: 40px;
+}
+.folha-pilula {
+  position: absolute;
+  bottom: calc(max(24px, env(safe-area-inset-bottom, 0px)) + var(--nav-altura) + 12px);
+  left: 50%;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 2 * var(--m-tela) - 48px);
+  height: 44px;
+  padding: 0 18px 0 14px;
+  border: 1px solid color-mix(in srgb, var(--c-creme) 30%, transparent);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--c-superficie) 72%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.8);
+  backdrop-filter: blur(18px) saturate(1.8);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    0 8px 24px rgb(0 0 0 / 0.3);
+  color: var(--c-creme);
+  cursor: pointer;
+  opacity: 0;
+  transform: translate(-50%, 12px) scale(0.96);
+  transition:
+    opacity 180ms ease,
+    transform 420ms var(--mola);
+  pointer-events: none;
+}
+.folha-pilula[data-visivel='true'] {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  transition-delay: 120ms;
+  pointer-events: auto;
+}
+.folha-pilula[data-visivel='true']:active {
+  transform: translate(-50%, 0) scale(0.96);
+  transition-delay: 0ms;
+}
+.folha-pilula span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
