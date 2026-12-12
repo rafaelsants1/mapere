@@ -3,7 +3,7 @@
 import { Suspense, useMemo, useRef } from 'react';
 import { MapaBase } from '../mapa/mapaPreguicoso';
 import { useLocation } from 'wouter';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   ArrowUp,
   ArrowUpLeft,
@@ -25,7 +25,7 @@ import { usePosto } from '../../dados/posto';
 import { useLocalizacao, useOnline } from '../../dados/ambiente';
 import type { Posto } from '../../dados/postos';
 import { distanciaM, etaMin, formatarDistancia, formatarEta, linkRota, type Ponto } from '../../lib/geo';
-import { rotaOsrm } from '../../lib/rotaOsrm';
+import { rotaOsrm, type Rota as RotaOsrm } from '../../lib/rotaOsrm';
 import type { Manobra } from '../../lib/instrucoesRota';
 import { voltarComTransicao } from '../../lib/transicao';
 import type { ControleMapa } from '../mapa/MapaBase';
@@ -61,11 +61,14 @@ export function Rota({ id }: { id: string }) {
   const origem = local.pos;
 
   // Mesma chave do mapa (telas/mapa/Mapa.tsx): vindo da folha do mapa, a rota já está pronta.
-  const rota = useQuery({
+  const rota = useQuery<RotaOsrm | null>({
     queryKey: ['rota', origem?.lat.toFixed(4), origem?.lng.toFixed(4), id],
     enabled: Boolean(origem && destino && online),
-    staleTime: 5 * 60_000,
+    // A rota que falhou (null) não fica guardada: ao abrir de novo, tenta outra vez.
+    staleTime: (q) => (q.state.data ? 5 * 60_000 : 0),
     gcTime: 10 * 60_000,
+    // A posição muda a cada 25 m andados: a rota anterior fica na tela até a nova chegar.
+    placeholderData: keepPreviousData,
     queryFn: ({ signal }) => rotaOsrm(origem!, destino!, signal),
   });
 
@@ -166,7 +169,7 @@ export function Rota({ id }: { id: string }) {
               <p className="t-apoio c-secundario">
                 {local.estado === 'negada'
                   ? 'A localização está bloqueada para o Mapere. Libere nos ajustes do navegador ou do aparelho.'
-                  : 'A rota sai de onde você está. A posição fica só neste celular.'}
+                  : 'A rota sai de onde você está até o posto.'}
               </p>
               {local.estado !== 'negada' && (
                 <Botao
@@ -203,7 +206,20 @@ export function Rota({ id }: { id: string }) {
                   </p>
                 ) : (
                   aproximada && (
-                    <p className="rota-nota t-apoio c-secundario">O serviço de rotas não respondeu. O tempo é uma estimativa.</p>
+                    <div className="rota-nota-erro">
+                      <p className="rota-nota t-apoio c-secundario">
+                        O serviço de rotas não respondeu. O tempo é uma estimativa.
+                      </p>
+                      <Botao
+                        tipo="secundario"
+                        className="rota-tentar"
+                        icone={RotateCw}
+                        carregando={rota.isFetching}
+                        onClick={() => rota.refetch()}
+                      >
+                        Tentar de novo
+                      </Botao>
+                    </div>
                   )
                 )}
               </>

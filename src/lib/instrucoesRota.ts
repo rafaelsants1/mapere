@@ -133,9 +133,10 @@ export function manobra(p: PassoOsrm): Manobra {
 export function passosDaRota(steps: PassoOsrm[]): Passo[] {
   const passos: Passo[] = [];
   for (const p of steps) {
-    // Passo de menos de 1 m não rende linha na lista; partida e chegada ficam sempre.
+    // Passo de menos de 1 m que só segue em frente (troca de nome da rua) não rende linha na lista.
+    // Curva fica sempre, mesmo colada na próxima manobra; partida e chegada também.
     const tipo = p.maneuver.type;
-    if (p.distance < 1 && tipo !== 'depart' && tipo !== 'arrive') continue;
+    if (p.distance < 1 && tipo !== 'depart' && tipo !== 'arrive' && manobra(p) === 'reto') continue;
     passos.push({
       instrucao: instrucao(p),
       distanciaM: p.distance,

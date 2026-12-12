@@ -126,6 +126,19 @@ function toque() {
   navigator.vibrate?.(10);
 }
 
+// Etapa do relato e quantas entradas ela está acima da do motivo, guardadas na entrada do histórico.
+function estadoDoHistorico(): Record<string, unknown> {
+  return (history.state as Record<string, unknown> | null) ?? {};
+}
+function etapaNoHistorico(): Etapa {
+  const e = estadoDoHistorico().etapaRelato;
+  return typeof e === 'string' ? (e as Etapa) : 'motivo';
+}
+function passoNoHistorico(): number {
+  const n = estadoDoHistorico().passoRelato;
+  return typeof n === 'number' && n > 0 ? n : 0;
+}
+
 function Formulario({
   posto: p,
   usuarioId,
@@ -151,6 +164,7 @@ function Formulario({
   const [sentido, setSentido] = useState(1);
   const campoFoto = useRef<HTMLInputElement>(null);
   const travadoAte = useRef(0);
+  const avanco = useRef(0);
 
   // Um tipo por linha, com a maior potência e quantos plugues tem.
   const tipos = useMemo(() => {
@@ -177,7 +191,7 @@ function Formulario({
     return () => campo?.removeEventListener('cancel', travar);
   }, []);
 
-  function irPara(nova: Etapa, lista = etapas) {
+  function mostrar(nova: Etapa, lista = etapas) {
     setSentido(lista.indexOf(nova) >= lista.indexOf(etapa) ? 1 : -1);
     setEtapa(nova);
     // Toque duplo em "Continuar" não pode cair no "Enviar relato", que fica no mesmo lugar.
@@ -185,8 +199,49 @@ function Formulario({
     window.scrollTo({ top: 0 });
   }
 
+  // Cada etapa à frente é uma entrada no histórico, na mesma URL: o voltar do sistema (botão do Android,
+  // gesto do iOS) volta uma etapa em vez de sair do relato e perder o que foi preenchido.
+  function irPara(nova: Etapa, lista = etapas) {
+    const de = passoNoHistorico();
+    const para = lista.indexOf(nova);
+    if (para < 0 || (para === de && etapaNoHistorico() === nova)) return; // toque duplo no mesmo cartão
+    if (para > de) {
+      history.pushState({ ...estadoDoHistorico(), etapaRelato: nova, passoRelato: para }, '');
+      mostrar(nova, lista);
+    } else {
+      history.go(para - de); // o popstate mostra a etapa
+    }
+  }
+
   function anterior() {
     irPara(etapas[indice - 1]);
+  }
+
+  // Volta e avança do sistema (e o history.go acima) chegam aqui.
+  const aoMudarHistorico = useRef(() => {});
+  useEffect(() => {
+    aoMudarHistorico.current = () => mostrar(etapaNoHistorico());
+  });
+  const limpouHistorico = useRef(false);
+  useEffect(() => {
+    const caminho = location.pathname;
+    // Recarregou a página no meio do relato: o que foi preenchido se perdeu, então as etapas também saem.
+    const sobrando = passoNoHistorico();
+    if (sobrando > 0 && !limpouHistorico.current) history.go(-sobrando);
+    limpouHistorico.current = true;
+    const ouvir = () => {
+      if (location.pathname === caminho) aoMudarHistorico.current();
+    };
+    window.addEventListener('popstate', ouvir);
+    return () => window.removeEventListener('popstate', ouvir);
+  }, []);
+
+  // Ao sair do formulário pela tela de enviado ou da fila, as entradas das etapas saem do histórico:
+  // o voltar dessas telas tem de levar ao posto, e não a uma etapa que já não existe.
+  function concluir(fazer: () => void) {
+    const passos = passoNoHistorico();
+    fazer();
+    if (passos > 0) history.go(-passos);
   }
 
   function travado() {
@@ -199,13 +254,15 @@ function Formulario({
     const lista = etapasDo(m, tipos.length);
     if (!lista.includes('conector')) setEscolha(m === 'posto_fechado' ? 'todos' : null);
     setMotivo(m);
-    window.setTimeout(() => irPara(lista[1], lista), 160);
+    window.clearTimeout(avanco.current);
+    avanco.current = window.setTimeout(() => irPara(lista[1], lista), 160);
   }
 
   function escolherConector(e: Escolha) {
     toque();
     setEscolha(e);
-    window.setTimeout(() => irPara('detalhes'), 160);
+    window.clearTimeout(avanco.current);
+    avanco.current = window.setTimeout(() => irPara('detalhes'), 160);
   }
 
   function alternarDetalhe(d: string) {
@@ -248,9 +305,9 @@ function Formulario({
     setEnviando(true);
     const res = await enviarRelato(relato, cliente);
     setEnviando(false);
-    if (res.ok) return aoEnviar(relato);
+    if (res.ok) return concluir(() => aoEnviar(relato));
     if (res.semConexao) {
-      if (guardarPendente(relato)) return aoGuardar(relato);
+      if (guardarPendente(relato)) return concluir(() => aoGuardar(relato));
       toast({
         tipo: 'erro',
         titulo: 'Sem internet',

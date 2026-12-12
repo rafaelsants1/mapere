@@ -107,9 +107,14 @@ function usePilulaDeslizante(ativa: Aba) {
       }
     }
     pilulaQueSaiu = null;
+    // A aba ativa também muda de largura quando a fonte do app chega (font-display: swap) e troca a do sistema.
     const aoRedimensionar = new ResizeObserver(posicionar);
     aoRedimensionar.observe(n);
+    aoRedimensionar.observe(alvo);
+    let viva = true;
+    void document.fonts?.ready.then(() => viva && posicionar());
     return () => {
+      viva = false;
       aoRedimensionar.disconnect();
       pilulaQueSaiu = { aba: ativa, ...posicao, saiuEm: performance.now() };
     };

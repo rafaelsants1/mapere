@@ -37,8 +37,7 @@ function passo(
 }
 
 // ---------- exemplo real: rota de carro no OSRM (9 passos) ----------
-const caminhoExemplo =
-  process.env.EXEMPLO_OSRM ?? new URL('./osrm-exemplo.json', import.meta.url);
+const caminhoExemplo = process.env.EXEMPLO_OSRM ?? new URL('./osrm-exemplo.json', import.meta.url);
 const exemplo = JSON.parse(readFileSync(caminhoExemplo, 'utf8'));
 const passosExemplo = passosDaRota(exemplo.routes[0].legs[0].steps);
 
@@ -121,18 +120,22 @@ igual(manobra(passo('turn', { modifier: 'straight' })), 'reto');
 igual(manobra(passo('turn')), 'reto');
 
 // ---------- filtro de passos e dados copiados ----------
+// Passo de menos de 1 m só sai quando segue reto; curva colada na próxima manobra fica.
 const filtrados = passosDaRota([
   passo('turn', { modifier: 'left', distance: 0.5 }),
+  passo('new name', { modifier: 'straight', distance: 0.4 }),
+  passo('continue', { distance: 0.2 }),
   passo('turn', { modifier: 'right', distance: 1 }),
   passo('depart', { distance: 0 }),
-  passo('turn', { modifier: 'left', distance: 0.9 }),
   passo('arrive', { distance: 0, location: [-37.1, -10.9] }),
 ]);
-igual(filtrados.length, 3);
-igual(filtrados[0].distanciaM, 1);
-igual(filtrados[1].manobra, 'partida');
-igual(filtrados[2].manobra, 'chegada');
-igual(filtrados[2].local, [-37.1, -10.9]);
-igual(filtrados[2].duracaoS, 5);
+igual(filtrados.length, 4);
+igual(filtrados[0].manobra, 'esquerda');
+igual(filtrados[0].distanciaM, 0.5);
+igual(filtrados[1].distanciaM, 1);
+igual(filtrados[2].manobra, 'partida');
+igual(filtrados[3].manobra, 'chegada');
+igual(filtrados[3].local, [-37.1, -10.9]);
+igual(filtrados[3].duracaoS, 5);
 
 console.log(`OK: ${verificacoes} verificações passaram`);

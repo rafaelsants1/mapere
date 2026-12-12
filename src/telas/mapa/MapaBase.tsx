@@ -334,10 +334,11 @@ export default function MapaBase({
     enquadrar(m, [u, { lat: alvoLat, lng: alvoLng }], 16, 600);
   }, [selecionadoId, alvoLat, alvoLng, temUsuario, enquadrarComUsuario, margens.topo, margens.baixo]);
 
-  // Tela de rota: a linha toda à vista, do ponto de partida ao posto.
+  // Tela de rota: a linha toda à vista, do ponto de partida ao posto. Depois que a pessoa mexe no mapa
+  // (arrastar, zoom, "Centralizar em mim"), a rota que se atualiza no caminho não puxa mais a câmera.
   useEffect(() => {
     const m = mapa.current;
-    if (!m || !enquadrarRota || !rota || rota.length < 2) return;
+    if (!m || !enquadrarRota || !rota || rota.length < 2 || pessoaMexeu.current) return;
     enquadrar(
       m,
       rota.map(([lng, lat]) => ({ lat, lng })),

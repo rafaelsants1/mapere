@@ -702,3 +702,13 @@
   gap: 2px;
   padding-top: 9px;
 }
+.rota-nota-erro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.rota-tentar {
+  min-height: 44px;
+  padding-inline: 16px;
+}
