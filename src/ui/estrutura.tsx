@@ -70,15 +70,18 @@ function usePilulaDeslizante(ativa: Aba) {
     const el = pilula.current;
     const alvo = n?.querySelector<HTMLElement>(`[data-aba="${ativa}"]`);
     if (!n || !el || !alvo) return;
+    // A posição fica guardada a cada medida: na saída da tela o elemento pode já estar fora do DOM.
+    let posicao = { x: 0, largura: 0 };
     const posicionar = () => {
+      posicao = { x: alvo.offsetLeft, largura: alvo.offsetWidth };
       el.style.top = `${alvo.offsetTop}px`;
       el.style.height = `${alvo.offsetHeight}px`;
-      el.style.width = `${alvo.offsetWidth}px`;
-      el.style.transform = `translateX(${alvo.offsetLeft}px)`;
+      el.style.width = `${posicao.largura}px`;
+      el.style.transform = `translateX(${posicao.x}px)`;
     };
     posicionar();
     const antes = pilulaQueSaiu;
-    const fim = { x: alvo.offsetLeft, largura: alvo.offsetWidth };
+    const fim = posicao;
     if (
       antes &&
       antes.aba !== ativa &&
@@ -108,7 +111,7 @@ function usePilulaDeslizante(ativa: Aba) {
     aoRedimensionar.observe(n);
     return () => {
       aoRedimensionar.disconnect();
-      pilulaQueSaiu = { aba: ativa, x: alvo.offsetLeft, largura: alvo.offsetWidth, saiuEm: performance.now() };
+      pilulaQueSaiu = { aba: ativa, ...posicao, saiuEm: performance.now() };
     };
   }, [ativa]);
   return { nav, pilula };
