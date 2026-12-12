@@ -92,14 +92,15 @@ function usePilulaDeslizante(ativa: Aba) {
           { transform: `translateX(${meio}px) scale(1.06, 0.9)`, offset: 0.45 },
           { transform: `translateX(${fim.x}px)`, width: `${fim.largura}px` },
         ],
-        { duration: 480, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' },
+        // Mola com um leve passo além do fim, como a lente do iOS 26.
+        { duration: 440, easing: 'cubic-bezier(0.34, 1.28, 0.5, 1)' },
       );
       // O rótulo da aba nova fica creme até a lente chegar embaixo dele, e só então escurece.
       const estilo = getComputedStyle(n);
       const creme = estilo.getPropertyValue('--c-creme').trim();
       const noite = estilo.getPropertyValue('--c-noite').trim();
       if (creme && noite) {
-        alvo.animate([{ color: creme }, { color: creme, offset: 0.4 }, { color: noite }], { duration: 480, easing: 'ease-out' });
+        alvo.animate([{ color: creme }, { color: creme, offset: 0.4 }, { color: noite }], { duration: 440, easing: 'ease-out' });
       }
     }
     pilulaQueSaiu = null;

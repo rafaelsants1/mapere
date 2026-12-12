@@ -1,10 +1,10 @@
 /* Transições entre telas (lib/transicao.ts põe o sentido em <html data-transicao>).
-   Referência: push do UINavigationController (a tela nova entra pela direita e a de trás recua ~30% e escurece)
+   Referência: push do UINavigationController (~350 ms; a tela nova entra pela direita e a de trás recua 30% e escurece um pouco)
    e a folha do iOS (sobe de baixo; a de trás encolhe um pouco). Curva --mola, a mesma das folhas do app. */
 
 :root[data-transicao]::view-transition-old(root),
 :root[data-transicao]::view-transition-new(root) {
-  animation-duration: 420ms;
+  animation-duration: 380ms;
   animation-timing-function: var(--mola);
   animation-fill-mode: both;
   mix-blend-mode: normal;
@@ -27,7 +27,13 @@
   animation-name: tela-volta;
 }
 
-/* Folha: sobe de baixo; a de trás encolhe e escurece. Fechar faz o caminho inverso. */
+/* Folha: sobe de baixo; a de trás encolhe e escurece. Fechar faz o caminho inverso. 420 ms, como a folha do iOS. */
+:root[data-transicao='folha']::view-transition-old(root),
+:root[data-transicao='folha']::view-transition-new(root),
+:root[data-transicao='fecha-folha']::view-transition-old(root),
+:root[data-transicao='fecha-folha']::view-transition-new(root) {
+  animation-duration: 420ms;
+}
 :root[data-transicao='folha']::view-transition-old(root) {
   animation-name: tela-encolhe;
 }
@@ -68,7 +74,7 @@
 @keyframes tela-recua {
   to {
     transform: translateX(-30%);
-    filter: brightness(0.6);
+    filter: brightness(0.85);
   }
 }
 @keyframes tela-sai-direita {
@@ -79,7 +85,7 @@
 @keyframes tela-volta {
   from {
     transform: translateX(-30%);
-    filter: brightness(0.6);
+    filter: brightness(0.85);
   }
 }
 @keyframes folha-sobe {
