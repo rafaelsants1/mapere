@@ -14,6 +14,7 @@ import { Busca } from './telas/mapa/Busca';
 import { Detalhe } from './telas/posto/Detalhe';
 import { CheckIn } from './telas/posto/CheckIn';
 import { Reportar } from './telas/posto/Reportar';
+import { Rota } from './telas/posto/Rota';
 import { useFilaDeRelatos } from './dados/envios';
 import { useTempoReal } from './dados/alertas';
 import { Favoritos } from './telas/conta/Favoritos';
@@ -125,6 +126,7 @@ export default function App() {
       <Route path="/posto/:id/reportar">
         {(params) => <ComConta>{(uid) => <Reportar key={params.id} id={params.id} usuarioId={uid} />}</ComConta>}
       </Route>
+      <Route path="/posto/:id/rota">{(params) => <Rota key={params.id} id={params.id} />}</Route>
       <Route path="/posto/:id">{(params) => <Detalhe key={params.id} id={params.id} />}</Route>
 
       <Route path="/favoritos" component={Favoritos} />
@@ -157,9 +159,7 @@ export default function App() {
       <Route path="/perfil/sobre/licencas" component={Licencas} />
       <Route path="/perfil/sobre" component={Sobre} />
       <Route path="/perfil" component={Perfil} />
-      <Route path="/">
-        {!sessao && !estaExplorando() ? <Redirect to="/boas-vindas" replace /> : <Mapa />}
-      </Route>
+      <Route path="/">{!sessao && !estaExplorando() ? <Redirect to="/boas-vindas" replace /> : <Mapa />}</Route>
       <Route>
         <Redirect to="/" replace />
       </Route>

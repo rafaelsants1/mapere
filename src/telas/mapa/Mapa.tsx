@@ -2,7 +2,18 @@
 import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react';
 import { useLocation, useSearch } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, LocateFixed, MapPinOff, Plus, RefreshCw, Search, SlidersHorizontal, Users, WifiOff } from 'lucide-react';
+import {
+  ArrowRight,
+  LocateFixed,
+  MapPinOff,
+  Navigation,
+  Plus,
+  RefreshCw,
+  Search,
+  SlidersHorizontal,
+  Users,
+  WifiOff,
+} from 'lucide-react';
 import { CENTRO_ARACAJU, distanciaM, etaMin, formatarDistancia, formatarEta, type Ponto } from '../../lib/geo';
 import { rotaOsrm } from '../../lib/rotaOsrm';
 import { confirmadoPor, tempoRelativo } from '../../lib/status';
@@ -142,9 +153,20 @@ export function Mapa() {
               ? confirmadoPor(selecionado.status, selecionado.confirmadoEm, selecionado.confirmacoes)
               : 'Status desatualizado: sem internet'}
           </p>
-          <Botao icone={ArrowRight} onClick={() => navegar(`/posto/${selecionado.id}`)}>
-            Ver posto
-          </Botao>
+          <div className="folha-acoes">
+            <Botao icone={ArrowRight} onClick={() => navegar(`/posto/${selecionado.id}`)}>
+              Ver posto
+            </Botao>
+            {local.pos && (
+              <BotaoRedondo
+                icone={Navigation}
+                rotulo={`Ver rota até ${selecionado.nome}`}
+                fundo="claro"
+                className="folha-rota"
+                onClick={() => navegar(`/posto/${selecionado.id}/rota`)}
+              />
+            )}
+          </div>
         </div>
       </div>
     );

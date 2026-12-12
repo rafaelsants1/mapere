@@ -38,6 +38,8 @@ interface Props {
   aoMover?: (centro: Ponto) => void;
   /** se há pino na área útil do mapa (entre a busca e a folha); o "não" só vem com a câmera parada */
   aoVerPostos?: (algum: boolean) => void;
+  /** tela de rota: enquadra a linha inteira quando ela chega (e de novo se as margens mudarem) */
+  enquadrarRota?: boolean;
 }
 
 const VAZIO: FeatureCollection = { type: 'FeatureCollection', features: [] };
@@ -113,6 +115,7 @@ export default function MapaBase({
   aoSelecionar,
   aoMover,
   aoVerPostos,
+  enquadrarRota = false,
 }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
   const mapa = useRef<MapaML | null>(null);
@@ -330,6 +333,18 @@ export default function MapaBase({
     pessoaMexeu.current = false;
     enquadrar(m, [u, { lat: alvoLat, lng: alvoLng }], 16, 600);
   }, [selecionadoId, alvoLat, alvoLng, temUsuario, enquadrarComUsuario, margens.topo, margens.baixo]);
+
+  // Tela de rota: a linha toda à vista, do ponto de partida ao posto.
+  useEffect(() => {
+    const m = mapa.current;
+    if (!m || !enquadrarRota || !rota || rota.length < 2) return;
+    enquadrar(
+      m,
+      rota.map(([lng, lat]) => ({ lat, lng })),
+      16,
+      600,
+    );
+  }, [enquadrarRota, rota, margens.topo, margens.baixo]);
 
   // Sem posto com os filtros: mostra o raio da busca inteiro.
   const raioLat = raio?.centro.lat;

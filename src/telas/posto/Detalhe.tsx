@@ -10,7 +10,7 @@ import { agruparConectores, useFavorito, usePosto, useRelatos, type DetalhePosto
 import { usePostosProximos } from '../../dados/postos';
 import { urlDaFoto } from '../../dados/envios';
 import { useOnline } from '../../dados/ambiente';
-import { distanciaM, formatarDistancia, linkRota } from '../../lib/geo';
+import { distanciaM, formatarDistancia } from '../../lib/geo';
 import { voltarComTransicao } from '../../lib/transicao';
 import { STATUS, confirmacoesTexto, horaCurta, statusDe, tempoRelativo, type StatusBanco } from '../../lib/status';
 import { MOTIVOS } from '../../lib/motivos';
@@ -318,15 +318,14 @@ export function Detalhe({ id }: { id: string }) {
         >
           Reportar problema
         </Botao>
-        <a
-          className="botao botao--secundario botao--contorno-forte"
-          href={linkRota(p, p.nome)}
-          target="_blank"
-          rel="noopener noreferrer"
+        <Botao
+          tipo="secundario"
+          className="botao--contorno-forte"
+          icone={Navigation}
+          onClick={() => navegar(`/posto/${p.id}/rota`)}
         >
-          <Navigation size={20} aria-hidden="true" />
-          Abrir rota no mapa
-        </a>
+          Ver rota
+        </Botao>
       </footer>
     </div>
   );

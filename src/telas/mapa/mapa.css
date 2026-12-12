@@ -450,3 +450,18 @@
   border-color: var(--c-noite);
   background: var(--c-noite);
 }
+
+/* Folha com posto: "Ver posto" e, com a posição da pessoa, o atalho redondo para a rota no app. */
+.folha-acoes {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.folha-acoes .botao {
+  flex: 1;
+}
+.folha-acoes .folha-rota {
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
+}

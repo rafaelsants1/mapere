@@ -558,3 +558,147 @@
   font: var(--tx-corpo-forte);
   cursor: pointer;
 }
+
+/* ---------- Rota no app ---------- */
+/* O mapa fica preso no alto e o painel sobe por cima dele ao rolar, como as folhas do Mapas do iOS. */
+.tela--rota {
+  --gap: 0px;
+}
+.rota-mapa {
+  position: sticky;
+  top: 0;
+  z-index: 0;
+  height: 52dvh;
+  min-height: 300px;
+  overflow: hidden;
+  background: #e3d9c8;
+}
+.rota-mapa .mapa-base {
+  position: absolute;
+  inset: 0;
+}
+.rota-mapa-topo {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  left: var(--m-tela);
+  z-index: 3;
+}
+.rota-mapa-topo .redondo,
+.rota-centrar {
+  box-shadow: 0 2px 10px rgb(23 17 14 / 0.18);
+}
+.rota-centrar {
+  position: absolute;
+  right: var(--m-tela);
+  bottom: 40px;
+  z-index: 3;
+}
+.rota-painel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: -24px;
+  padding: 12px var(--m-tela) 24px;
+  border-radius: 24px 24px 0 0;
+  background: var(--c-noite);
+  box-shadow: 0 -8px 24px rgb(23 17 14 / 0.25);
+}
+.rota-alca {
+  align-self: center;
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--c-contorno);
+}
+.rota-cabeca {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.rota-resumo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border-radius: var(--raio-cartao);
+  background: var(--c-superficie);
+}
+.rota-tempo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0;
+}
+.rota-nota {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.rota-aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.rota-aviso-texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+}
+.rota-aviso-botao {
+  margin-top: 8px;
+}
+.rota-passos-bloco {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rota-passos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rota-passo {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 10px 0;
+}
+/* Linha que liga uma manobra à próxima, como no passo a passo do Mapas. */
+.rota-passo:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 50px;
+  bottom: -6px;
+  left: 19px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--c-contorno-fraco);
+}
+.rota-passo-icone {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--c-superficie);
+  color: var(--c-creme);
+}
+.rota-passo--fim .rota-passo-icone {
+  background: var(--c-brasa);
+  color: var(--c-noite);
+}
+.rota-passo-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 9px;
+}
