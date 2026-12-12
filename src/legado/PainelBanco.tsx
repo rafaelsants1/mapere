@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import './legado.css';
 import { supabase } from '../lib/supabase';
 import { mensagemDeErro } from '../lib/erros';
 import { formatarKw, ordenarPlugues, rotuloPlugue } from '../lib/plugues';
@@ -56,7 +57,7 @@ async function lerTudo(usuarioId: string): Promise<Leituras> {
 }
 
 // Tela C · Perfil + Dados no banco. Tudo o que aparece aqui vem da leitura do banco.
-export function Perfil({ usuarioId, aoTrocarVeiculo }: Props) {
+export function PainelBanco({ usuarioId, aoTrocarVeiculo }: Props) {
   const [leituras, setLeituras] = useState<Leituras | null>(null);
   const [lendo, setLendo] = useState(true);
   const [erro, setErro] = useState<string | null>(null);

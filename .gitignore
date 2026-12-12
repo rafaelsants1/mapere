@@ -30,3 +30,6 @@ dist-ssr
 
 # Projeto ligado na Vercel (vercel link)
 .vercel
+
+# Referência do Figma (capturas e metadata), só para consulta
+design-ref/

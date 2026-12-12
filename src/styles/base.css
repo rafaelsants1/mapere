@@ -1,0 +1,223 @@
+/* Base do app: reset, estilos de texto do Figma e o esqueleto de tela.
+   Medidas do Figma em px (a tela de referência é o iPhone 16 Pro, 402 × 874). */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  color-scheme: dark;
+  background-color: var(--c-noite);
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background-color: var(--c-noite);
+  color: var(--c-creme);
+  font: var(--tx-corpo);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure,
+fieldset {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--c-creme);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--c-brasa);
+}
+
+[tabindex='-1']:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Estilos de texto "Mapere/…" ---------- */
+
+.t-titulo-grande {
+  font: var(--tx-titulo-grande);
+}
+.t-titulo {
+  font: var(--tx-titulo);
+}
+.t-titulo-medio {
+  font: var(--tx-titulo-medio);
+}
+.t-subtitulo {
+  font: var(--tx-subtitulo);
+}
+.t-numero {
+  font: var(--tx-numero);
+  font-variant-numeric: tabular-nums;
+}
+.t-destaque {
+  font: var(--tx-destaque);
+}
+.t-botao {
+  font: var(--tx-botao);
+}
+.t-corpo-forte {
+  font: var(--tx-corpo-forte);
+}
+.t-corpo {
+  font: var(--tx-corpo);
+}
+.t-apoio {
+  font: var(--tx-apoio);
+}
+.t-chip {
+  font: var(--tx-chip);
+}
+.t-rotulo {
+  font: var(--tx-rotulo);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.c-secundario {
+  color: var(--c-secundario);
+}
+.c-brasa {
+  color: var(--c-brasa);
+}
+
+.numero {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Esqueleto de tela ----------
+   .tela ocupa a altura toda; .tela-corpo rola com a página; .rodape-fixo e a navegação
+   ficam presos embaixo. Até 479 px a tela é fluida como no Figma; acima, vira uma
+   coluna centrada de até 560 px. */
+
+.tela {
+  --m: var(--m-tela);
+  /* topo: a área segura do aparelho mais o recuo do Figma abaixo da barra de status */
+  --topo-tela: calc(env(safe-area-inset-top, 0px) + 4px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 560px;
+  min-height: 100dvh;
+  margin-inline: auto;
+  background-color: var(--c-noite);
+}
+
+/* Telas de acesso (11 a 14, 18): margem de 28 e conteúdo mais baixo */
+.tela--acesso {
+  --m: 28px;
+  --topo-tela: calc(env(safe-area-inset-top, 0px) + 22px);
+}
+
+.tela-corpo {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: var(--gap, 16px);
+  padding: var(--topo-tela) var(--m) 24px;
+}
+
+/* Com navegação inferior: o fim da lista passa por baixo da pílula e para acima dela */
+.tela--com-nav .tela-corpo {
+  padding-bottom: calc(var(--nav-fundo) + 16px + env(safe-area-inset-bottom, 0px));
+}
+
+.rodape-fixo {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: auto;
+  padding: 16px var(--m) max(24px, calc(env(safe-area-inset-bottom, 0px) + 8px));
+  background-color: var(--c-noite);
+}
+
+.carregando-tela {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

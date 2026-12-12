@@ -1,0 +1,435 @@
+/* Tela 01 · Mapa e os estados 20, 21, 25. Medidas do Figma (402 × 874, sem a barra de status de 54). */
+.mapa-tela {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #e3d9c8;
+}
+/* .mapa-tela na frente: o CSS do maplibre (carregado depois, com o mapa) põe position: relative. */
+.mapa-tela .mapa-base {
+  position: absolute;
+  inset: 0;
+}
+.mapa-base--carregando {
+  background: #e3d9c8;
+}
+.mapa-tela--offline .mapa-base::after {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: rgb(23 17 14 / 0.5);
+  content: '';
+  pointer-events: none;
+}
+
+/* Atribuição do OpenFreeMap/OSM: pequena, no canto, acima da folha. */
+.mapa-base .maplibregl-ctrl-bottom-left {
+  bottom: calc(var(--folha, 320px) + 4px);
+  transition: bottom 200ms var(--mola);
+}
+.mapa-base .maplibregl-ctrl-attrib.maplibregl-compact {
+  margin: 0 0 0 8px;
+  background: rgb(251 248 242 / 0.85);
+  color: var(--c-tinta-suave);
+}
+.mapa-base .maplibregl-ctrl-attrib a {
+  color: inherit;
+}
+
+/* ---------- Topo: busca, filtros e chips ---------- */
+.mapa-topo {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 5px);
+  right: 0;
+  left: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  pointer-events: none;
+}
+.mapa-topo > * {
+  pointer-events: auto;
+}
+.mapa-busca-linha {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 var(--m-tela);
+}
+.mapa-busca {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 14px;
+  min-width: 0;
+  height: 54px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 27px;
+  background: var(--c-creme-claro);
+  color: var(--c-tinta-suave);
+  font: var(--tx-corpo);
+  text-align: left;
+  box-shadow: 0 2px 10px rgb(23 17 14 / 0.08);
+}
+.mapa-busca svg {
+  flex: none;
+  color: var(--c-noite);
+}
+.mapa-busca span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mapa-topo--offline .mapa-busca {
+  background: #c3bdb5;
+  box-shadow: none;
+}
+.mapa-filtros {
+  position: relative;
+  flex: none;
+}
+.mapa-filtros-conta {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 2px solid var(--c-creme-claro);
+  border-radius: 10px;
+  background: var(--c-brasa);
+  color: var(--c-noite);
+  font: 700 12px/1 var(--fonte-texto, inherit);
+  pointer-events: none;
+}
+.chips-rapidos {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-x: auto;
+  margin: 0 calc(-1 * var(--m-tela));
+  padding: 0 var(--m-tela);
+  scrollbar-width: none;
+}
+.chips-rapidos::-webkit-scrollbar {
+  display: none;
+}
+.mapa-topo .chips-rapidos {
+  margin: 0;
+}
+.chips-rapidos .chip-filtro--claro:not(.chip-filtro--ativo) {
+  box-shadow: 0 1px 6px rgb(23 17 14 / 0.08);
+}
+.mapa-aviso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  margin: 0 var(--m-tela);
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--c-creme);
+  color: var(--c-noite);
+}
+.mapa-aviso svg {
+  flex: none;
+}
+
+/* ---------- Botões do mapa (aproximar, minha localização) ---------- */
+.mapa-controles {
+  position: absolute;
+  right: var(--m-tela);
+  bottom: calc(var(--folha, 320px) + 12px);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: bottom 200ms var(--mola);
+}
+.mapa-controles .redondo {
+  box-shadow: 0 2px 10px rgb(23 17 14 / 0.1);
+}
+
+/* ---------- Pinos e posição ---------- */
+.pino-mapa {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.pino-mapa:focus-visible {
+  outline: 3px solid var(--c-brasa);
+  outline-offset: 2px;
+  border-radius: 18px;
+}
+.pino-brilho {
+  position: absolute;
+  bottom: -26px;
+  left: 50%;
+  z-index: -1;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(240 100 30 / 0.55), rgb(240 100 30 / 0) 70%);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.ponto-usuario {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgb(23 17 14 / 0.1);
+}
+.ponto-usuario span {
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--c-creme-claro);
+  border-radius: 50%;
+  background: var(--c-noite);
+  box-shadow: 0 1px 4px rgb(23 17 14 / 0.25);
+}
+
+/* ---------- Conteúdo da folha ---------- */
+.folha-posto,
+.folha-estado {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.folha-estado {
+  gap: 12px;
+  padding-top: 4px;
+}
+.folha-estado .folha-extra {
+  gap: 12px;
+}
+.folha-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.folha-confirmacao {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.folha-confirmacao svg {
+  flex: none;
+}
+.folha .folha-extra > .botao {
+  margin-top: 0;
+}
+
+/* ---------- 06 · Filtros ---------- */
+.filtros {
+  --gap: 22px;
+}
+.filtro-secao {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.filtro-linha {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--c-superficie);
+}
+.filtro-linha-texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+.filtro-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---------- 15 · Busca ---------- */
+.busca {
+  --gap: 14px;
+}
+.busca-linha {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.busca-campo {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 12px;
+  min-width: 0;
+  height: 52px;
+  padding: 0 18px;
+  border-radius: 26px;
+  background: var(--c-creme-claro);
+  color: var(--c-tinta-suave);
+}
+.busca-campo input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-noite);
+  outline: none;
+}
+.busca-campo input::placeholder {
+  color: var(--c-tinta-suave);
+  font-weight: 400;
+}
+.busca-campo input::-webkit-search-cancel-button {
+  filter: grayscale(1);
+}
+.busca-bairro {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 74px;
+  padding: 16px;
+  border-radius: var(--raio-cartao);
+  background: var(--c-superficie);
+  color: var(--c-creme);
+  text-decoration: none;
+}
+.busca-bairro svg {
+  flex: none;
+}
+.busca-bairro-texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+.busca-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+}
+.alternar {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--c-creme);
+  border-radius: 20px;
+}
+.alternar-opcao {
+  min-width: 63px;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: var(--c-secundario);
+  font: 700 15px/1.2 var(--fonte-texto);
+}
+.alternar-opcao--ativa {
+  background: var(--c-creme);
+  color: var(--c-noite);
+}
+.busca-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.busca-posto {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  color: var(--c-creme);
+  text-decoration: none;
+}
+.busca-posto-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.busca-vazia {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 0;
+}
+
+/* ---------- Tela larga (tablet, desktop): mapa à esquerda, painel de 400 px à direita ---------- */
+@media (min-width: 720px) {
+  .mapa-tela {
+    --painel: 400px;
+  }
+  .mapa-tela .mapa-base {
+    right: var(--painel);
+  }
+  .mapa-tela .mapa-topo {
+    right: var(--painel);
+  }
+  .mapa-tela .mapa-busca-linha,
+  .mapa-tela .mapa-aviso {
+    max-width: 560px;
+  }
+  .mapa-tela .mapa-controles {
+    right: calc(var(--painel) + var(--m-tela));
+  }
+  .mapa-tela .folha {
+    top: 0;
+    left: auto;
+    width: var(--painel);
+    overflow-y: auto;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 24px);
+    border-radius: 0;
+    border-left: 1px solid var(--c-contorno-fraco);
+    touch-action: auto;
+    transform: none !important;
+  }
+  .mapa-tela .folha-alca {
+    display: none;
+  }
+  .mapa-tela .nav {
+    right: var(--m-tela);
+    left: auto;
+    width: calc(var(--painel) - 2 * var(--m-tela));
+    transform: none;
+  }
+}
+
+/* ---------- Tema claro (29): o painel e a navegação sobre o mapa ficam claros ---------- */
+[data-tema='claro'] .mapa-tela .folha {
+  --c-secundario: var(--c-tinta-suave);
+  background: var(--c-creme-claro);
+  color: var(--c-noite);
+  box-shadow: 0 -2px 12px rgb(23 17 14 / 0.12);
+}
+[data-tema='claro'] .mapa-tela .folha-alca span {
+  background: var(--c-secundario);
+}
+[data-tema='claro'] .mapa-tela .folha .botao--secundario {
+  border-color: var(--c-noite);
+  background: transparent;
+  color: var(--c-noite);
+}
+[data-tema='claro'] .mapa-tela .nav {
+  border-color: var(--c-noite);
+  background: var(--c-noite);
+}

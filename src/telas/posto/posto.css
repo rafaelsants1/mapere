@@ -1,0 +1,388 @@
+/* Telas 02, 16 e 27 · Detalhe do posto. Medidas do Figma (margem 16, blocos a cada 16 px). */
+.posto-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.redondo--favorito {
+  color: var(--c-brasa);
+}
+.posto-nome {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.posto-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.posto-status .chip-status {
+  flex: none;
+}
+.posto-motivo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  border: 1.5px solid var(--c-defeito);
+  border-radius: 16px;
+  background: var(--c-superficie);
+}
+.posto-explicacao {
+  padding: 16px;
+  border: 1.5px dashed var(--c-borda);
+  border-radius: 16px;
+  color: var(--c-creme);
+}
+.posto-selo {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 10px;
+  min-height: 42px;
+  padding: 9px 15.5px;
+  border: 1.5px solid var(--c-creme);
+  border-radius: 21px;
+}
+.posto-selo svg {
+  flex: none;
+}
+.posto-selo--nao {
+  border-color: var(--c-contorno);
+  color: var(--c-secundario);
+}
+.posto-cartoes {
+  display: grid;
+  gap: 10px;
+}
+.posto-cartoes--dois {
+  grid-template-columns: 1fr 1fr;
+}
+.posto-cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.posto-cartao-foto {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.posto-conectores {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.posto-conectores ul {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.posto-conector {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.posto-conector-icone {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--c-noite);
+  color: var(--c-creme);
+}
+.posto-conector-texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.posto-conector .chip-status {
+  flex: none;
+}
+.posto-plugues {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+.posto-plugues span {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.posto-alternativa {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1.5px solid var(--c-livre);
+  color: var(--c-creme);
+  text-decoration: none;
+}
+.posto-alternativa-texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+}
+.posto-alternativa-linha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.posto-convite {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 1.5px dashed var(--c-borda);
+  border-radius: 16px;
+}
+.posto-convite svg {
+  flex: none;
+  color: var(--c-brasa);
+}
+.tela--posto .rodape-fixo {
+  background: var(--c-noite);
+}
+.posto-cartao-valor {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+/* Preço numa linha só (02): valor e "informado pela rede" lado a lado */
+.posto-cartao--linha .posto-cartao-valor {
+  flex-flow: row wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+.posto-foto {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+}
+.posto-foto img {
+  width: 100%;
+  aspect-ratio: 370 / 200;
+  object-fit: cover;
+  border-radius: 16px;
+  background: var(--c-superficie);
+}
+.posto-foto figcaption {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---------- 03, 28 e 04 · Check-in; 05, 17 e 26 · Reportar problema ---------- */
+.checkin-opcoes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.checkin-opcao {
+  border: 2px solid transparent;
+  border-radius: 20px;
+  background: var(--c-superficie);
+  transition: border-color 160ms ease;
+}
+.checkin-opcao--marcada {
+  border-color: var(--c-brasa);
+}
+.checkin-opcao-linha {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 74px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  cursor: pointer;
+}
+.checkin-opcao-linha:has(input:focus-visible) {
+  outline: 2px solid var(--c-creme);
+  outline-offset: 2px;
+}
+.checkin-opcao-texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.checkin-motivos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 16px;
+  padding: 14px 0 16px;
+  border-top: 1px solid rgb(243 237 226 / 0.3);
+}
+/* Na 28 os chips têm folga lateral maior que os da 06 (96 px no "Não liga"). */
+.checkin-motivos .chips {
+  gap: 8px;
+}
+.checkin-motivos .chip-filtro {
+  padding-inline: 17px;
+}
+
+.relato-motivos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.relato-motivo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: var(--c-superficie);
+  cursor: pointer;
+  transition: border-color 160ms ease;
+}
+.relato-motivo--marcado {
+  border-color: var(--c-brasa);
+}
+.relato-motivo:has(input:focus-visible) {
+  outline: 2px solid var(--c-creme);
+  outline-offset: 2px;
+}
+.relato-texto textarea {
+  display: block;
+  width: 100%;
+  min-height: 84px;
+  padding: 14px 16px;
+  border: 1.5px solid transparent;
+  border-radius: 16px;
+  background: var(--c-superficie);
+  color: var(--c-creme);
+  font: var(--tx-corpo);
+  resize: vertical;
+}
+.relato-texto textarea::placeholder {
+  color: var(--c-secundario);
+  opacity: 1;
+}
+.relato-texto textarea:focus {
+  border-color: var(--c-creme);
+  outline: none;
+}
+.relato-foto {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.relato-foto img {
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+  border-radius: 16px;
+}
+.relato-foto-tirar {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-creme);
+  font: var(--tx-corpo-forte);
+  cursor: pointer;
+}
+
+/* Telas de fim (04, 17, 26): selo, título e texto centrados, cartões abaixo */
+.envio-selo {
+  display: flex;
+  justify-content: center;
+  margin-top: 28px;
+}
+.envio-selo--icone {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 72px;
+  height: 72px;
+  margin-top: 0;
+  border-radius: 50%;
+  background: var(--c-superficie);
+  color: var(--c-creme);
+}
+.envio-cabeca {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  text-align: center;
+}
+.envio-cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.envio-agora {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.envio-agora .chip-status {
+  flex: none;
+}
+.envio-alerta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.envio-alerta > svg {
+  flex: none;
+}
+.envio-alerta-texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+.envio-resumo {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 10px 12px;
+  margin: 0;
+}
+.envio-resumo dd {
+  margin: 0;
+}
+.envio-pendente {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1.5px dashed rgb(243 237 226 / 0.5);
+  border-radius: 16px;
+  background: var(--c-superficie);
+}
+.envio-pendente-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+/* Área de toque de 40 px, mas no lugar do texto de 22 px do Figma */
+.envio-descartar {
+  align-self: center;
+  min-height: 40px;
+  margin-block: -9px;
+  padding: 0 16px;
+  color: var(--c-brasa);
+  cursor: pointer;
+}

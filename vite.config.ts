@@ -20,7 +20,7 @@ export default defineConfig({
       // Os ícones já entram pelo globPatterns abaixo; sem isto eles iam em dobro e o de 1024 junto.
       includeManifestIcons: false,
       injectManifest: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,ico,woff2}'],
         // O ícone de 1024 só serve para a loja; fica fora do precache.
         globIgnores: ['**/icone-1024.png'],
       },
